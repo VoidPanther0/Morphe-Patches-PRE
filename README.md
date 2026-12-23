@@ -1,20 +1,24 @@
-# 👋🧩 Morphe Patches template
+# 👋🧩 Morphe Patches
 
-Template repository for Morphe Patches.
+Morphe patch repository for apps I use.
 
 ## ❓ About
 
-Patches for apps I like.
-
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+Patches for apps I like, built on the [Morphe Patches template](https://github.com/MorpheApp/morphe-patches-template).
 
 ### How to use these patches
 
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/xyz-user/xyz-patches
+Click the button below, or manually add this repo url to Morphe Manager: https://github.com/VoidPanther0/Morphe-Patches-PRE
 
-<a href="https://morphe.software/add-source?github=xyz-user/xyz-patches">
+<a href="https://morphe.software/add-source?github=VoidPanther0/Morphe-Patches-PRE">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
+
+## 📚 Documentation
+
+- [Morphe development](docs/morphe-development/README.md) → environment setup, signing
+- [Troubleshooting and FAQ](docs/morphe-resources/troubleshooting_questions.md)
+- [Morphe Patcher docs](docs/README.md) → creating patches and fingerprints
 
 ## 🩹 Patches list
 
@@ -147,4 +151,4 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 
 ## 📜 License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+Morphe Patches are licensed under the [GNU General Public License v3.0](LICENSE)
