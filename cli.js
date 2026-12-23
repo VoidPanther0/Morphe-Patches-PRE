@@ -18,7 +18,7 @@ const copy = (from, to) => {
   fs.rmSync(to, { recursive: true, force: true });
   fs.cpSync(from, to, { recursive: true, force: true });
 };
-const entries = [".agents", ".ai", "AGENTS.md", "CLAUDE.md", "GEMINI.md"];
+const entries = [".agents", ".ai", "docs", "AGENTS.md", "CLAUDE.md", "GEMINI.md"];
 let updated = false;
 for (const entry of entries) {
   const dest = path.join(target, entry);
@@ -68,6 +68,6 @@ if (fs.existsSync(agents)) {
 }
 
 console.log(`${updated ? "Update successful" : "Install successful"} in ${target}`);
-console.log("  .ai, .agents, AGENTS.md, CLAUDE.md, GEMINI.md");
+console.log("  .ai, .agents, docs, AGENTS.md, CLAUDE.md, GEMINI.md");
 console.log("  .opencode/agents, .opencode/skills (OpenCode)");
 console.log("  .claude/agents, .claude/skills (Claude Code)");

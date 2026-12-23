@@ -8,6 +8,7 @@
   "files": [
     ".agents",
     ".ai",
+    "docs",
     "AGENTS.md",
     "CLAUDE.md",
     "GEMINI.md",
