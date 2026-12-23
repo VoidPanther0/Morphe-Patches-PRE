@@ -192,6 +192,33 @@ Add `--install` only when a device is connected. Use `--help` to confirm flags
 for the current build. Treat a non-zero exit or a patch failure as a failed gate
 and route back to `patch-writer` with the exact error.
 
+## Refreshing docs/ from morphe-documentation
+
+`docs/` is a vendored snapshot of
+<https://github.com/MorpheApp/morphe-documentation>. Refresh it when Morphe
+changes, never from memory.
+
+```bash
+DOCS_REF="${TMPDIR:-/tmp}/morphe-documentation"
+git clone --depth 1 https://github.com/MorpheApp/morphe-documentation "$DOCS_REF"
+# or, if the checkout already exists:
+git -C "$DOCS_REF" pull --ff-only
+
+# Review before copying.
+diff -ru docs "$DOCS_REF/docs"
+```
+
+Rules:
+
+- Read the upstream diff first. Copy only Markdown documentation.
+- Never overwrite project-specific steering notes in `.ai/steering/`.
+- Keep local indexer/Morphe notes in `.ai/steering/`, not in vendored `docs/`,
+  so a refresh stays clean. If a local note must live in `docs/`, reapply it
+  after reviewing the diff.
+- Do not edit vendor docs to “fix” an API you dislike. Update the code to the
+  documented API or open an upstream issue.
+- After refreshing, re-read the affected docs before the next patch.
+
 ## morphe-patches conventions
 
 - Read `docs/2_2_patch_anatomy.md` and `docs/3_structure_and_conventions.md`

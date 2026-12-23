@@ -64,8 +64,14 @@ apply the gate. Continue automatically when the gate passes.
 | `apk-recon` | `notes/recon.md` exists and records packageName, versionName, minSdkVersion, targetSdkVersion, and the Play ID (or that it is unavailable) | APK unreadable, package or version missing |
 | `apk-decompiler` | `decompiled/` has at least one Java/Kotlin source and `smali/` has at least one `.smali` file | zero sources or smali, tool failure |
 | `target-hunter` | `notes/targets.md` has a full smali descriptor, instruction evidence and a candidate fingerprint | no target, two equally likely targets, missing descriptor |
-| `patch-writer` | patch file and `Fingerprints.kt` exist; `buildAndroid` passes; `generatePatchesList` metadata is valid | build still fails after 3 self-heal attempts, empty `compatiblePackages` |
+| `patch-writer` | patch file and `Fingerprints.kt` exist; `Constants.kt` has packageName, versionName and minSdk from recon (targetSdk recorded); `buildAndroid` passes; `generatePatchesList` metadata is valid | build still fails after 3 self-heal attempts, empty `compatiblePackages` |
 | `patch-deployer` | CLI test patch reports 0 patch failures; device install verified when requested | patch failures, signing or install failure |
+
+Metadata flows automatically: `apk-recon` extracts packageName, versionName,
+minSdkVersion and targetSdkVersion from `AndroidManifest.xml`; `patch-writer`
+copies packageName, versionName and minSdk into `Constants.kt` and keeps
+targetSdk for validation. The build loop fixes and reruns `buildAndroid` at most
+3 times.
 
 Rules:
 

@@ -40,6 +40,7 @@ Useful tasks:
 | `buildAndroid` | Build the patches MPP |
 | `check` | Tests and Android API check |
 | `generatePatchesList` | Regenerate `patches-list.json` from the built MPP |
+| `generatePatchesBundle` | Regenerate `patches-bundle.json` from the built MPP |
 | `generateSigningKey` | Create `morphe-signing.pub` and `morphe-signing.key` |
 
 Never commit `patches/build/`, the private signing key, or a local MPP.

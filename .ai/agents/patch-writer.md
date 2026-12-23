@@ -38,6 +38,8 @@ Before writing code, read the exact docs for the task. Do not code from memory.
 
 | Task | Required docs |
 |---|---|
+| Core architecture | `docs/1_patcher_intro.md`, `docs/2_patches_intro.md` |
+| Gradle setup, naming, layout | `docs/2_1_setup.md`, `docs/3_structure_and_conventions.md` |
 | Patch structure, options, compatibility | `docs/2_2_patch_anatomy.md`, `docs/3_structure_and_conventions.md` |
 | Fingerprint matching | `docs/2_2_1_fingerprinting.md` |
 | Bytecode/resource APIs, manifest, ARSCLib | `docs/4_apis.md` |

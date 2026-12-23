@@ -88,6 +88,11 @@ On a pause, report the exact stage, command, error and the one input needed.
 Deployment, commit and push happen only when the request asks for them. Details
 are in `.ai/agents/MorphePatcher.md`.
 
+Metadata flows automatically: recon extracts packageName, versionName,
+minSdkVersion and targetSdkVersion from `AndroidManifest.xml`; patch-writer puts
+packageName, versionName and minSdk into `Constants.kt`; the build loop retries
+`./gradlew buildAndroid` at most 3 times.
+
 ## Mandatory skills
 
 Load the matching project skill before starting the task:
@@ -115,6 +120,10 @@ exist in 2.9.0.
 
 Before writing patch code, read the exact docs for the task:
 
+- Core Morphe architecture: `docs/1_patcher_intro.md`,
+  `docs/2_patches_intro.md`.
+- Gradle setup, naming and layout: `docs/2_1_setup.md`,
+  `docs/3_structure_and_conventions.md`.
 - Patch structure and naming: `docs/2_2_patch_anatomy.md`,
   `docs/3_structure_and_conventions.md`.
 - Fingerprints: `docs/2_2_1_fingerprinting.md`.

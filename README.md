@@ -48,8 +48,9 @@ and never writes to `patches/` or `extensions/`.
 npx github:VoidPanther0/Morphe-Patches-SKILL --doctor C:\path\to\project
 ```
 
-`--doctor` checks Node 16.7+, Java/JDK, `bin/morphe-cli.jar`, `jadx` and
-`apktool`. It is read-only and exits non-zero when a check fails.
+`--doctor` checks Node 16.7+, Java/JDK, `bin/morphe-cli.jar`, `jadx`,
+`apktool` and `adb`. It is read-only and exits non-zero when a required check
+fails.
 
 ### Run the autonomous pipeline
 
@@ -86,6 +87,7 @@ Both live in `.opencode/skills/<skill>/SKILL.md` and reference the docs in
 - JDK 21 or newer for Morphe builds.
 - `bin/morphe-cli.jar`, `jadx` and `apktool` for the full pipeline. Check with
   `--doctor`.
+- `adb` (or `jadb`) for optional device install and launch verification.
 - One agent tool that reads the structure: OpenCode, Claude Code, Codex CLI or
   Gemini CLI.
 

@@ -18,7 +18,7 @@ function help() {
 Usage:
   morphe-skills [target]            Install the workspace into target (default: .)
   morphe-skills --update [target]   Refresh managed skill/agent files in an existing project
-  morphe-skills --doctor [target]   Check Node, Java, morphe-cli.jar, jadx and apktool
+  morphe-skills --doctor [target]   Check Node, Java, morphe-cli.jar, jadx, apktool and adb
   morphe-skills --help             Show this help
 
 Examples:
@@ -133,6 +133,7 @@ function doctor(target) {
   const java = commandVersion("java", ["-version"]);
   const jadx = commandVersion("jadx", ["--version"]);
   const apktool = commandVersion("apktool", ["--version"]);
+  const adb = commandVersion("adb", ["version"]);
   const checks = [
     {
       name: "node",
@@ -159,18 +160,25 @@ function doctor(target) {
       ok: Boolean(apktool),
       detail: apktool || "not found",
     },
+    {
+      name: "adb",
+      ok: Boolean(adb),
+      optional: true,
+      detail: adb || "not found (optional, needed for device install)",
+    },
   ];
 
   console.log(`Morphe Patches Skill doctor (${target})`);
   for (const check of checks) {
-    console.log(`  ${check.ok ? "OK  " : "FAIL"} ${check.name.padEnd(10)} ${check.detail}`);
+    const status = check.ok ? "OK  " : check.optional ? "WARN" : "FAIL";
+    console.log(`  ${status} ${check.name.padEnd(10)} ${check.detail}`);
   }
-  const failed = checks.filter((check) => !check.ok);
+  const failed = checks.filter((check) => !check.ok && !check.optional);
   if (failed.length) {
     console.log(`\n${failed.length} check(s) failed.`);
     process.exit(1);
   }
-  console.log("\nAll checks passed.");
+  console.log("\nAll required checks passed.");
 }
 
 if (flags.some((flag) => !knownFlags.has(flag))) {

@@ -34,6 +34,9 @@ Throughout this skill, `<root-package>` is the detected root package with dots
 Before writing or changing patch code you MUST read the docs for the task. Do
 not code from memory.
 
+- Core architecture: `docs/1_patcher_intro.md`, `docs/2_patches_intro.md`.
+- Gradle setup, naming and layout: `docs/2_1_setup.md`,
+  `docs/3_structure_and_conventions.md`.
 - Patch structure and naming: `docs/2_2_patch_anatomy.md` and
   `docs/3_structure_and_conventions.md`.
 - Fingerprints (opcode, string, method, field): `docs/2_2_1_fingerprinting.md`.

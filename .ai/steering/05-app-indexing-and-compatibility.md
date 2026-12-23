@@ -5,6 +5,38 @@ metadata from `patches-list.json` and scrapes the app icon, title and
 description from Google Play using the package ID. A patch that cannot be
 attributed to a real package is not indexed, even when it builds and runs.
 
+## Third-party indexer cache vs. official website
+
+`morphe-patches.software` is an external third-party crawler. It caches releases
+on its own schedule, so its app cards can lag behind the latest release. The
+official site is `MorpheApp/morphe-website`; it is not the same service and may
+show a different version.
+
+When an external site shows a stale release:
+
+1. Confirm the local bundle is current:
+
+   ```bash
+   ./gradlew buildAndroid
+   ./gradlew generatePatchesList
+   jq -r '.[].name' patches-list.json | sort -u
+   ```
+
+2. Load the MPP with the `morphe-desktop` CLI or with `morphe-manager` on a
+   device. If the patches list and versions are correct there, the bundle is
+   valid.
+3. Compare the external card's version with the latest release tag. If the card
+   is older, it is a cache delay.
+4. Do not change valid metadata just to force a crawl. Wait for the next crawl
+   or contact the third-party site maintainer.
+5. If the external card shows a wrong package or title, re-check the Play ID
+   mapping in the section below before blaming the crawler.
+
+Local verification is the source of truth. A stale external cache is not a
+patch bug.
+
+## Required metadata
+
 ## Required metadata
 
 Every app-specific patch must produce a `patches-list.json` entry with:

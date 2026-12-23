@@ -139,6 +139,13 @@ what was verified.
    Test the patched behavior and one adjacent flow that could break:
    login, playback, purchase restore, or ad-free navigation.
 
+   When `jadb` is installed, it can front the same device steps. Confirm its
+   subcommands with `jadb --help`, then use the same install and shell
+   arguments as `adb`.
+
+   Device verification is optional. Skip it when no device or emulator is
+   connected and say so in `deploy.md`.
+
 6. Write `deploy.md`.
 
 ```markdown

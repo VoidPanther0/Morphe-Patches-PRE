@@ -11,7 +11,8 @@ Run `./gradlew buildAndroid` and `./gradlew check`, then verify
 `compatiblePackages` for every patch, with no duplicate names or malformed
 version strings. Test-patch the target APK with `bin/morphe-cli.jar` and confirm
 0 patch failures before producing the installable APK. Cross-check with
-`MorpheApp/morphe-desktop` when its CLI jar is available. Install with `adb`,
-verify the behavior, and write `analysis/<app>/notes/deploy.md`. Commit as
+`MorpheApp/morphe-desktop` when its CLI jar is available. Install with `adb` (or
+`jadb` when installed) on a connected device, verify the behavior, and write
+`analysis/<app>/notes/deploy.md`. Commit as
 `feat(<app>):` or `fix(<app>):` and push to `main` only when the request asked
 for it. Never create a release.

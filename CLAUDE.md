@@ -3,6 +3,21 @@
 Read and follow [AGENTS.md](AGENTS.md) first. It is the source of truth for this
 repository.
 
+Before writing patch or extension code, read the relevant file in `docs/`.
+Never code from memory:
+
+- `docs/1_patcher_intro.md`, `docs/2_patches_intro.md` - core architecture.
+- `docs/2_1_setup.md`, `docs/3_structure_and_conventions.md` - Gradle setup,
+  naming and folder layout.
+- `docs/2_2_patch_anatomy.md`, `docs/2_2_1_fingerprinting.md` - patch structure,
+  `compatiblePackages` and fingerprint DSL.
+- `docs/4_apis.md` - `bytecodePatch`, `resourcePatch`, `rawResourcePatch`,
+  `hexPatch` (verify it exists) and ARSCLib manifest/resource edits.
+- `docs/5_patcher_changes.md` - version-specific API changes. Never use
+  deprecated ReVanced or old Morphe APIs.
+
+The full `docs/` index is in [AGENTS.md](AGENTS.md).
+
 ## Shared AI workspace
 
 - [.ai/agents/](.ai/agents/) - canonical, tool-agnostic agent definitions.
