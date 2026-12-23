@@ -17,13 +17,15 @@ Or pass the target folder:
 npx github:VoidPanther0/Morphe-Patches-SKILL C:\path\to\project
 ```
 
-It installs `.agents/`, `.ai/`, `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, then
-mirrors the workspace where each tool looks for it:
+It installs `.opencode/`, `.ai/`, `docs/`, `AGENTS.md`, `CHANGELOG.md`,
+`CLAUDE.md` and `GEMINI.md`, then mirrors the workspace where each tool looks
+for it:
 
 | Path | Used by |
 |---|---|
-| `.agents/skills/`, `.agents/agents/` | The workspace itself |
-| `.opencode/skills/`, `.opencode/agents/` | OpenCode |
+| `.opencode/skills/`, `.opencode/agents/` | The workspace itself and OpenCode |
+| `.ai/agents/`, `.ai/steering/` | Canonical agent definitions and guides |
+| `docs/` | Morphe Patcher reference documentation |
 | `.claude/skills/` | Claude Code |
 | `.claude/agents/` | Claude Code subagents |
 
@@ -36,7 +38,8 @@ Omit the target to install into the current directory.
 | `apk-reverse-engineer` | Decompiles an APK, traces obfuscated code and finds the exact class, method and smali instructions a patch must target. |
 | `morphe-patch-builder` | Writes Morphe 2.9.0 fingerprints and Kotlin patches, extension hooks and compatibility constants. |
 
-Both live in `.agents/skills/<skill>/SKILL.md`.
+Both live in `.opencode/skills/<skill>/SKILL.md` and reference the docs in
+`docs/` for Morphe Patcher APIs, fingerprinting and conventions.
 
 ## Requirements
 
@@ -53,8 +56,10 @@ workspace:
 |---|---|
 | `.ai/agents/` | Canonical agent definitions: `orchestrator`, `apk-recon`, `apk-decompiler`, `target-hunter`, `patch-writer`, `patch-deployer` |
 | `.ai/steering/` | Engineering guides for Gradle setup, smali and fingerprinting, bypass patterns and Git |
-| `.agents/agents/` | OpenCode adapters for the same agents |
+| `.opencode/agents/` | OpenCode adapters for the same agents |
+| `.opencode/skills/` | Skills with their `docs/` references |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Instructions read by OpenCode/Codex, Claude Code and Gemini CLI |
+| `docs/` | Morphe Patcher, development and troubleshooting documentation |
 
 The skills pipeline:
 

@@ -11,8 +11,8 @@ a resilient fingerprint and a focused Kotlin patch.
 - App package and tested version.
 - Existing `patches/src/main/kotlin/app/template/patches/` code and
   `shared/Constants.kt`.
-- Skills `.agents/skills/apk-reverse-engineer/SKILL.md` and
-  `.agents/skills/morphe-patch-builder/SKILL.md`.
+- Skills `.opencode/skills/apk-reverse-engineer/SKILL.md` and
+  `.opencode/skills/morphe-patch-builder/SKILL.md`.
 
 ## Outputs
 

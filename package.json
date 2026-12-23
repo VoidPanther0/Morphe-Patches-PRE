@@ -6,10 +6,11 @@
     "morphe-skills": "cli.js"
   },
   "files": [
-    ".agents",
+    ".opencode",
     ".ai",
     "docs",
     "AGENTS.md",
+    "CHANGELOG.md",
     "CLAUDE.md",
     "GEMINI.md",
     "cli.js"

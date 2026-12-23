@@ -7,7 +7,7 @@ repository.
 
 - [.ai/agents/](.ai/agents/) - canonical, tool-agnostic agent definitions.
 - [.ai/steering/](.ai/steering/) - engineering guides.
-- [.agents/skills/](.agents/skills/) - reusable project skills.
+- [.opencode/skills/](.opencode/skills/) - reusable project skills.
 
 ## Agent routing
 

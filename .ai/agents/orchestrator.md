@@ -60,5 +60,5 @@ Constraints: <versions, app package, anything already ruled out>
 - Never edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`, or the
   generated README block.
 - Never push, commit or rewrite history.
-- Work on `dev`. Push only after full verification.
+- Work on `dev`.
 - If a required input is missing, name exactly one missing item and ask for it.

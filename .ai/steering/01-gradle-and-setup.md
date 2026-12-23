@@ -121,4 +121,4 @@ Read `docs/4_apis.md` and `docs/5_patcher_changes.md` before using an API from m
 | Could not resolve Morphe dependency | Set `gpr.user` / `gpr.key` or `GITHUB_ACTOR` / `GITHUB_TOKEN` |
 | `checkAndroidApi` fails | Replace the JDK API or move code to the extension |
 | Wrapper permission denied | `chmod +x gradlew` |
-| Build works locally, release fails | Check the `main` branch and semantic commit message |
+| Build works locally, release fails | Check the `dev` branch and semantic commit message |

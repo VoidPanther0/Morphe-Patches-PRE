@@ -119,7 +119,6 @@ what was verified.
 
 ## Rules
 
-- Work on `dev`. Never push until every Verify checkbox in `deploy.md` passes.
 - Never commit build output, the patched APK, keystore files or logs.
 - Never push or create a release.
 - Never edit generated release files.

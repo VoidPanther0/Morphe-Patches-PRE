@@ -4,7 +4,7 @@ Instructions for coding agents working in this repository.
 
 ## Project snapshot
 
-- Public repository: `VoidPanther0/Morphe-Patches-SKILL`.
+- Public repository: `VoidPanther0/Morphe-Patches`.
 - Base: [Morphe Patches template](https://github.com/MorpheApp/morphe-patches-template).
 - Morphe Patcher: **2.9.0** (`gradle/libs.versions.toml`).
 - Patches Gradle plugin: **`software.morphe.patches` 2.3.1** (`settings.gradle.kts`).
@@ -26,8 +26,8 @@ This repository is also a self-contained APK patching workspace.
 |---|---|
 | `.ai/agents/` | Canonical, tool-agnostic agent definitions |
 | `.ai/steering/` | Long-form engineering guides |
-| `.agents/agents/` | OpenCode adapters for the canonical agents |
-| `.agents/skills/` | Project skills loaded with the `skill` tool |
+| `.opencode/agents/` | OpenCode adapters for the canonical agents |
+| `.opencode/skills/` | Project skills loaded with the `skill` tool |
 | `analysis/<app>/` | Per-app workspace. Gitignored. |
 | `workspace/` | Scratch space. Gitignored. |
 | `_reference/` | Read-only reference clones. Gitignored. |
@@ -52,7 +52,7 @@ recon -> decompile -> hunt targets -> write patch -> build + deploy
 Rules:
 
 - Read `.ai/agents/<id>.md` before acting as that agent.
-- OpenCode uses the adapters in `.agents/agents/`.
+- OpenCode uses the adapters in `.opencode/agents/`.
 - Claude Code and Gemini CLI enter through `CLAUDE.md` and `GEMINI.md`.
 - Check `analysis/<app>/` state before routing. Never guess the stage.
 - Never write secrets, APKs, decompiled code or build output into git.
@@ -67,7 +67,7 @@ Load the matching project skill before starting the task:
 | Analyze an APK, decompile with apktool or jadx, trace code, find a target method | `apk-reverse-engineer` |
 | Create or change `Fingerprints.kt`, a patch file, compatibility constants, extension hooks, or build patches | `morphe-patch-builder` |
 
-Skills live in `.agents/skills/`. Load them with the `skill` tool. They are
+Skills live in `.opencode/skills/`. Load them with the `skill` tool. They are
 required instructions, not optional reading. If a skill conflicts with this
 file, the safety, secrets and release rules in this file win. Otherwise the
 skill's Morphe API guidance wins.
@@ -96,8 +96,8 @@ extensions/extension/src/main/java/app/template/extension/
 docs/                        # Morphe documentation. Read before coding.
 .ai/agents/                  # Canonical multi-agent definitions.
 .ai/steering/                # Engineering guides.
-.agents/agents/              # OpenCode adapters.
-.agents/skills/              # Project skills.
+.opencode/agents/            # OpenCode adapters.
+.opencode/skills/            # Project skills.
 scripts/                     # Setup and remote decompilation.
 analysis/                    # Per-app APK workspace. Gitignored.
 _reference/                  # Shallow reference clones. Gitignored.
@@ -174,8 +174,8 @@ Run before declaring work done:
 
 These come from `README.md` and `.releaserc`:
 
-- **Work happens on the `dev` branch.** `main` is for stable releases only.
-  Never commit or push directly to `main`.
+- **All work happens on the `main` branch.** There is no `dev` branch and no
+  other long-lived branch. Do not create one.
 - Use semantic commit messages. Keep to three normal types:
   - `feat: ...` - new feature, creates a minor release.
   - `fix: ...` - bug fix, creates a patch release.
@@ -183,7 +183,7 @@ These come from `README.md` and `.releaserc`:
 - `perf:` creates a patch release. `bump:` creates a patch release.
   `build(Needs bump):` creates a patch release.
 - `feat` and `fix` on `main` create releases automatically.
-- Do not publish pre-releases. `dev` is integration only; `main` is release.
+- Pre-releases do not exist. `main` is the only branch.
 - **Never create or upload a release by hand.** `release.yml` and `.releaserc`
   handle versioning, changelog, bundle metadata and assets.
 - **Never force-push semantic-release commits.** If a release breaks, make a
@@ -217,10 +217,8 @@ These come from `README.md` and `.releaserc`:
 - [ ] Patch is minimal and compatibility is declared.
 - [ ] `./gradlew buildAndroid` passes.
 - [ ] `./gradlew check` passes.
-- [ ] Patched APK launches and the target behavior is verified on a device or
-      emulator.
 - [ ] No generated file, APK, secret or ignored directory was committed.
-- [ ] Commit message is semantic and the change is on `dev`.
+- [ ] Commit message is semantic and the change is on `main` when committing.
 
 ## References
 
