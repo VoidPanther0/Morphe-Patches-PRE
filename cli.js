@@ -18,7 +18,7 @@ function help() {
 Usage:
   morphe-skills [target]            Install the workspace into target (default: .)
   morphe-skills --update [target]   Refresh managed skill/agent files in an existing project
-  morphe-skills --doctor [target]   Check Node, Java, morphe-cli.jar, jadx, apktool and adb
+  morphe-skills --doctor [target]   Check Node, Java, morphe-cli.jar, jadx, apktool, adb and python
   morphe-skills --help             Show this help
 
 Examples:
@@ -46,6 +46,7 @@ const entries = [
   ".opencode",
   ".ai",
   "docs",
+  "tools",
   "AGENTS.md",
   "CHANGELOG.md",
   "CLAUDE.md",
@@ -134,6 +135,9 @@ function doctor(target) {
   const jadx = commandVersion("jadx", ["--version"]);
   const apktool = commandVersion("apktool", ["--version"]);
   const adb = commandVersion("adb", ["version"]);
+  const python =
+    commandVersion("python", ["--version"]) ||
+    commandVersion("python3", ["--version"]);
   const checks = [
     {
       name: "node",
@@ -165,6 +169,12 @@ function doctor(target) {
       ok: Boolean(adb),
       optional: true,
       detail: adb || "not found (optional, needed for device install)",
+    },
+    {
+      name: "python",
+      ok: Boolean(python),
+      optional: true,
+      detail: python || "not found (optional, needed for tools/)",
     },
   ];
 

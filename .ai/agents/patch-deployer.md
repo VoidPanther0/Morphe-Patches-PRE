@@ -36,11 +36,13 @@ what was verified.
 
    ```bash
    ./gradlew buildAndroid
+   ./gradlew test
    ./gradlew check
    ```
 
    `buildAndroid` runs `checkAndroidApi`. Fix API errors in source. Never
-   disable AnimalSniffer.
+   disable AnimalSniffer. `test` runs the `patches/src/test/` smoke tests; a
+   skipped test because the APK fixture is absent is not a pass. Say so.
 
    On a compile error, read the message, fix the source and rerun. Limit: 3
    attempts. If it still fails, stop and route back to `patch-writer` with the
@@ -175,6 +177,22 @@ what was verified.
 ## Notes
 <failures and exact errors>
 ```
+
+## Signing and release hygiene
+
+- `morphe-signing.pub` is public and committed. `morphe-signing.key` is private:
+  never commit it, print it or paste it into a patch.
+- Confirm the bundle's `publicKeyPath` points at `morphe-signing.pub`.
+- If the release publishes `SHA256SUMS.txt`, verify every artifact:
+
+  ```bash
+  sha256sum -c SHA256SUMS.txt
+  ```
+
+- Commit the checksum file and the public key only. Never commit the APK, the
+  private key or build output.
+- A checksum mismatch is a failed gate. Rebuild and regenerate the checksums;
+  do not edit the file to match.
 
 ## Git and push gate
 

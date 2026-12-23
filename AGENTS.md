@@ -31,6 +31,7 @@ This repository is also a self-contained APK patching workspace.
 | `.ai/steering/` | Long-form engineering guides |
 | `.opencode/agents/` | OpenCode adapters for the canonical agents |
 | `.opencode/skills/` | Project skills loaded with the `skill` tool |
+| `tools/` | Stdlib-only Python pipeline helpers (intake, fingerprints, patch, device A/B, verify) |
 | `analysis/<app>/` | Per-app workspace. Gitignored. |
 | `workspace/` | Scratch space. Gitignored. |
 | `_reference/` | Read-only reference clones. Gitignored. |
@@ -132,7 +133,9 @@ Before writing patch code, read the exact docs for the task:
 
 For the official MorpheApp tooling, also read
 `.ai/steering/06-morphe-ecosystem-tools.md` (patches library, ARSCLib,
-find-smali-usages-plugin, morphe-desktop).
+find-smali-usages-plugin, morphe-desktop). For non-Java apps read
+`.ai/steering/07-multi-runtime-patching.md`; for options, SDK hooks and manifest
+surgery read `.ai/steering/08-advanced-patch-patterns.md`.
 
 `bytecodePatch`, `resourcePatch` and `rawResourcePatch` are legacy names; new
 code uses `patch { }`. `hexPatch` is not in the 2.9.0 unified API index. Verify
@@ -176,6 +179,7 @@ Patch-List/                  # Per-app patch lists, one markdown file per app.
 .ai/steering/                # Engineering guides.
 .opencode/agents/            # OpenCode adapters.
 .opencode/skills/            # Project skills.
+tools/                       # Stdlib-only Python pipeline helpers.
 scripts/                     # Setup and remote decompilation.
 analysis/                    # Per-app APK workspace. Gitignored.
 _reference/                  # Shallow reference clones. Gitignored.
@@ -248,6 +252,7 @@ Run before declaring work done:
 
 ```bash
 ./gradlew buildAndroid
+./gradlew test
 ./gradlew check
 ```
 
@@ -267,6 +272,7 @@ verification is detailed in
 `.ai/steering/05-app-indexing-and-compatibility.md`.
 
 - [ ] `./gradlew buildAndroid` passes.
+- [ ] `./gradlew test` passes, or a skipped smoke test is explained.
 - [ ] `./gradlew check` passes.
 - [ ] `./gradlew generatePatchesList` (or the release build) regenerated
       `patches-list.json` from the current MPP.
@@ -341,6 +347,7 @@ These come from `README.md` and `.releaserc`:
 - [ ] `patches-list.json` metadata is valid: non-empty `name`, `description`
       and `compatiblePackages`, no duplicate names, no malformed versions.
 - [ ] `./gradlew buildAndroid` passes.
+- [ ] `./gradlew test` passes, or a skipped smoke test is explained.
 - [ ] `./gradlew check` passes.
 - [ ] No generated file, APK, secret or ignored directory was committed.
 - [ ] Commit message is semantic and the change is on `main` when committing.

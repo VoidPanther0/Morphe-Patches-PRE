@@ -127,6 +127,81 @@ hop at a time. Use `MorpheApp/find-smali-usages-plugin` in Android Studio for
 Find Usages, `Ctrl+B` on a descriptor, Rename and Move. Prefer `rg -l`,
 `--max-count` and `-C 2`/`-C 3`; never paste a whole smali tree into context.
 
+### Non-Java runtimes
+
+Check these before spending time in smali:
+
+| Signal | Runtime | Next step |
+|---|---|---|
+| `libapp.so`, `libflutter.so`, `flutter_assets` | Flutter / Dart AOT | `tools/blutter_stage.py`, blutter, byte-asserted `libapp.so` edits |
+| `assets/index.android.bundle`, `libhermes.so` | React Native / Hermes | `hermes-dec`, length-preserving bundle edits |
+| `libunity.so`, `libil2cpp.so`, `assets/bin/Data` | Unity | Java/mediation gate first, IL2CPP offsets second |
+| `libmono.so` | Unity Mono | managed DLL inspection plus smali |
+| `capacitor.config.json`, `assets/public/`, `com.getcapacitor.*` | Capacitor / Ionic hybrid | inspect the JS bundle, then the native plugin entry points |
+| `lib*.so` with `#version 300 es` | Native / GLSL | extract shader strings, equal-length edits |
+
+Read `.ai/steering/07-multi-runtime-patching.md`. Native offsets must be
+byte-asserted and pinned to the app version and snapshot/build hash.
+
+### Split APK bundles (APKM / APKS / XAPK)
+
+A Play-delivered app is usually a split set, not one APK.
+
+```bash
+# What is inside the bundle?
+unzip -l app.apkm
+unzip -l app.xapk
+
+# Base manifest and version.
+aapt dump badging base.apk | rg "^(package|sdkVersion|targetSdkVersion)"
+
+# Disassemble every dex from every split into one tree.
+baksmali d base.apk -o smali
+baksmali d split_config.arm64_v8a.apk -o smali
+```
+
+Rules:
+
+- Decompile the **base** APK for `AndroidManifest.xml` and resources.
+- Config splits (`split_config.*.apk`) may have no manifest. Do not treat that
+  as a broken APK.
+- Disassemble all `classes*.dex` from all splits into the same smali tree, or a
+  class can look missing.
+- Record ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) and only patch
+  the ABI you can test.
+- APKS/APKM are zip-like containers; XAPK also carries `manifest.json` and
+  `Android/obb/` expansion files.
+- Install the split set with `adb install-multiple -r <base.apk> <split...>`,
+  not with a merged APK, unless you are deliberately testing the merge.
+- Push OBB files to `Android/obb/<package>/` when the app needs them.
+- Merge splits only to give the patcher a complete app. Graft changed entries
+  back onto the split that owns them, re-align and re-sign every split with one
+  key, or `install-multiple` rejects the set.
+- Test on a clean install first, then with preserved data. A signature change
+  forces an uninstall unless the patched build keeps the original signature.
+
+### Client-side vs. server-side feasibility gate
+
+Before deep-diving a target, classify the feature:
+
+| Class | Evidence | Verdict |
+|---|---|---|
+| Local flag / local gate | boolean or config read in dex/native, no network response | client-side |
+| Local license/signature check | `PackageManager`, PairIP `LicenseClient`, hardcoded hash | client-side (document server checks) |
+| Server entitlement | premium state comes from an API response and is rechecked | server-side or mixed |
+| Server content | media, articles, prices fetched from a server | server-side |
+| Native / obfuscated | logic in `libapp.so`, Hermes, IL2CPP or a stripped `.so` | unknown until byte evidence |
+
+Rules:
+
+- Find where the deciding value is created, not only where it is displayed.
+- If the app re-fetches it on launch or before use, a local edit may be temporary.
+- If the server validates a receipt, token or attestation, the client cannot
+  honestly unlock it.
+- For mixed cases, patch the local gate but say what remains server-side.
+- Record `Feasibility:` in the target report. Do not spend hours on a
+  server-side feature without saying so.
+
 ## Workflow
 
 1. Record app identity.
@@ -287,6 +362,7 @@ Package: <package name>
 Play Store ID: <package id or "same as APK">
 Version: <versionName> (<versionCode>)
 APK type: APK | APKM | XAPK
+Feasibility: client-side | server-side | mixed | unknown
 Target Java: <class>#<method>
 Target smali: L<class>;-><method>(<params>)<return>
 Why this method: <behavior it decides>

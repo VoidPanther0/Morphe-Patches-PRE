@@ -143,6 +143,61 @@ compiled Android resources and `resources.arsc`. Docs: `docs/4_apis.md`.
 - Always close XML documents (`use`), keep the diff minimal, and never edit
   binary `resources.arsc` by hand.
 
+## Multi-runtime apps
+
+Identify the runtime before choosing a patch technique. Read
+`.ai/steering/07-multi-runtime-patching.md` for the full playbook.
+
+| Signal | Runtime | Approach |
+|---|---|---|
+| `libapp.so`, `libflutter.so`, `flutter_assets` | Flutter / Dart AOT | blutter map, byte-asserted `libapp.so` edits |
+| `assets/index.android.bundle`, `libhermes.so` | React Native / Hermes | hermes-dec, length-preserving bundle edits, recompute SHA-1 |
+| `libunity.so`, `libil2cpp.so`, `assets/bin/Data` | Unity | gate the Java/mediation layer first; IL2CPP offsets are build-pinned |
+| `libmono.so` | Unity Mono | managed DLL inspection plus smali |
+| embedded `#version 300 es` strings | Native / GLSL | equal-length shader or branch edit in the `.so` |
+| `classes*.dex` only | Java/Kotlin | smali fingerprints |
+
+Flutter rules:
+
+- Confirm a blutter `addr` is the `libapp.so` file offset by checking the
+  AArch64 prologue once per snapshot.
+- `tbz wN, #bit, target` -> `b target` forces a skip; `b.ge target` -> `b target`
+  forces the taken path. Recompute the branch offset.
+- Swap Dart object-pool `true`/`false` slots only after byte-asserting the load.
+- Equal-length host string rewrites only. A different length moves every later
+  offset.
+- Pin the app version, Dart version and snapshot hash. Fail loudly and tell the
+  next person to re-run blutter.
+- Never `nop` a conditional without reading its fall-through target.
+
+PairIP, Hermes, Unity, native and GLSL details are in the steering guide.
+
+## Options, SDK hooks and manifest surgery
+
+Read `.ai/steering/08-advanced-patch-patterns.md`.
+
+- Options: `booleanOption`, `stringOption` and `intOption` take `title`,
+  `default`, `key`, `description` and optional `values`. Validate input and warn
+  on bad values. Use `listOption` only when the patcher version documents it.
+- SDK init: match all overloads, stub only `void` methods with a body, count the
+  edits, warn on zero.
+- Warn for optional misses. Throw `PatchException` when continuing would produce
+  a broken or misleading APK.
+- Manifest: `resourceXml("AndroidManifest.xml").use { ... }`; remove
+  permissions/activities/providers by exact name or deliberate suffix; iterate
+  backwards when removing; log the count.
+- Universal overlay: patch-time discovery + extension runtime; inject
+  `Application.onCreate`, or an Activity fallback after `invoke-super`; isolate
+  module failures.
+- GMS/MicroG: use existing helpers, make package/Activity configurable, and do
+  not fake signatures the server verifies.
+
+Related guides: `.ai/steering/09-app-patching-recipes.md` (signature, MicroG,
+settings, AMOLED), `.ai/steering/10-automated-smoke-testing.md` (Gradle smoke
+tests), `.ai/steering/11-modern-app-declutter.md` (AI/onboarding/ad-break
+declutter), `.ai/steering/12-regional-and-split-apps.md` (regional and split
+bundles).
+
 ## Project structure
 
 ```text

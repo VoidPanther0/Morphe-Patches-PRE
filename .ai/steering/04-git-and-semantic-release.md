@@ -150,6 +150,7 @@ Never:
 
 - [ ] On `main`
 - [ ] `./gradlew buildAndroid` passes
+- [ ] `./gradlew test` passes (or skipped smoke tests are explained)
 - [ ] `./gradlew check` passes
 - [ ] CLI test patch reports 0 patch failures
 - [ ] `patches-list.json` has non-empty `name`, `description` and

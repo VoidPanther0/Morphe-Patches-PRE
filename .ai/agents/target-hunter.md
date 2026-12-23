@@ -21,6 +21,49 @@ stable fingerprint.
 
 Shell, file read/write, `rg`, smali inspection, cross-referencing.
 
+## Feasibility gate
+
+Classify the feature before writing target notes. Stop at the first class that
+fits and record the verdict.
+
+| Class | What you see | Feasible? | Target |
+|---|---|---|---|
+| Local flag | boolean, prefs/DataStore key, purely local `isPremium` | yes | getter or single writer |
+| Local signature / license | signature compare, local receipt/RSA verify | usually | verify method or consuming gate |
+| Server entitlement | `isPro` from an API, cached model rewritten on launch | no or cosmetic | do not fake the response |
+| Server content | content fetched per request (AI, cloud, streaming) | no | report blocker |
+| Obfuscated native logic | `lib*.so`, Flutter AOT, Unity IL2CPP, JS bundle | maybe, high cost | separate native pass |
+
+Procedure:
+
+1. Find the method that decides the behavior, not a large caller.
+2. Check where its value comes from: field -> prefs -> local file -> billing
+   callback -> HTTP model.
+3. Check whether the feature payload is already bundled in `assets/`, `res/` or
+   a local database. Bundled payload plus a local gate is client-side.
+4. Check whether the value is refreshed from the server on launch. A pref that
+   the server rewrites is server-owned.
+5. Use an airplane-mode check when possible. If the feature still fails after a
+   local change, it is server-enforced.
+6. Record `CLIENT-SIDE`, `SERVER-SIDE`, `NATIVE-ONLY` or `INCONCLUSIVE`. Never
+   guess.
+
+Target notes must start with:
+
+```markdown
+## Feasibility verdict
+- Verdict: CLIENT-SIDE | SERVER-SIDE | NATIVE-ONLY | INCONCLUSIVE
+- Class: local flag | local license check | server entitlement | server content | native logic
+- Deciding method: <descriptor>
+- Evidence: <branch reads X; no network call; payload present at Y>
+- Offline check: <result>
+- Confidence: high | medium | low
+- Next step: patch-writer | stop and report | native analysis
+```
+
+If server-side, write no target entry. Hand back a blocker and say what remains
+client-side (ads, UI, cache display).
+
 ## Hunt workflow
 
 1. Start from behavior strings, not obfuscated names.

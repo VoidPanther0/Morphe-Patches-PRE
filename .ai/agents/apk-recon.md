@@ -107,6 +107,29 @@ string search.
 
    Say "none found by strings" rather than "no protection".
 
+7. Flag high-security apps automatically.
+
+   Mark `High-security: yes` for finance, wallet, banking, government, and
+   ride-share apps. Record evidence for each check, not guesses:
+
+   - **Signature verification** - smali/strings for
+     `PackageManager;->getPackageInfo`, `GET_SIGNATURES`,
+     `GET_SIGNING_CERTIFICATES`, `checkSignatures`, `signatures`, or a
+     hardcoded certificate hash.
+   - **Root / Magisk / Frida / emulator** - `su`, `magisk`, `frida`, `xposed`,
+     `lsposed`, `test-keys`, `ro.debuggable`, `ro.secure`, emulator properties,
+     `Build.FINGERPRINT`.
+   - **Play Integrity / SafetyNet / PairIP** - `integrity`, `safetynet`,
+     `attest`, `pairip`, `licensecheck`, `com.android.vending.CHECK_LICENSE`.
+   - **Certificate / SSL pinning** - `OkHttp CertificatePinner`, a custom
+     `X509TrustManager`, or `network_security_config.xml` pin sets.
+   - **Native protections** - `libpairip`, packer libraries, anti-debug strings,
+     native signature checks.
+
+   For each, record the file or string that proves it. Distinguish a client-side
+   check (patchable) from a server-side verdict (not patchable). Never claim a
+   protection is absent because one string search missed it.
+
 ## Report template
 
 ```markdown
@@ -123,6 +146,14 @@ string search.
 - ABIs: <list>
 - Launcher: <activity>
 - Signature: <sha256>
+- High-security: yes | no (<category>)
+- Play Store ID: <id or "same as APK">
+
+## Security checks
+- Signature verification: <evidence or none found>
+- Root / Frida / emulator: <evidence or none found>
+- Play Integrity / PairIP: <evidence or none found>
+- SSL / certificate pinning: <evidence or none found>
 
 ## Components and permissions
 <short list>
@@ -146,4 +177,6 @@ Hand off to `apk-decompiler`.
   record both when they differ.
 - Never hand off a `recon.md` missing packageName, versionName, minSdkVersion or
   targetSdkVersion.
+- Warn before patching finance, banking, wallet, government or ride-share apps.
+  A re-signed client can trigger account locks or data loss.
 - Keep the original APK untouched.

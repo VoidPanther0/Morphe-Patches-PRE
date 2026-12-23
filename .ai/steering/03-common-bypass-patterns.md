@@ -78,6 +78,40 @@ Do not break:
 - Login
 - Restore purchases
 - Receipt validation that also unlocks other content
+
+## PairIP license checks
+
+PairIP is a Google Play licensing agent. It usually has three layers: manifest
+components, a `LicenseClient` check, and response/error handlers.
+
+Manifest cleanup:
+
+- remove the `com.pairip.licensecheck.LicenseActivity` activity
+- remove the `com.pairip.licensecheck.LicenseContentProvider` provider (some
+  builds prefix it with the app package, so match the suffix)
+- remove the `com.android.vending.CHECK_LICENSE` permission
+
+Neutralise the check at its source:
+
+- `LicenseClient.checkLicense(...)`
+- the response processor and validator
+- the error handler
+
+`checkLicense` can be called from both `Application.attachBaseContext` and
+`LicenseContentProvider.onCreate`; the provider runs first. Stub the callee
+body instead of each caller so both paths are covered. Use `return-void` only
+for void methods; otherwise return the benign value with `returnEarly(...)`.
+
+Fingerprint with the stable PairIP class plus unique log strings. Do not pin
+obfuscated names. Verify the app launches, the licensed feature works, and an
+unrelated flow still works.
+
+## Flutter and Dart AOT
+
+Flutter apps keep logic in `lib/arm64-v8a/libapp.so`, not in Java. Detect the
+file, `libflutter.so`, `assets/flutter_assets/` and the Dart AOT magic. Use
+`blutter` to map functions, then patch bytes with assertions. See
+`.ai/steering/07-multi-runtime-patching.md`.
 - Settings screens that write the same flag
 
 ## Analytics and telemetry stripping

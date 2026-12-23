@@ -18,6 +18,10 @@ Never code from memory:
 
 The full `docs/` index is in [AGENTS.md](AGENTS.md).
 
+All work happens on `main`. Never create or switch to a `dev` branch. Skipped
+`dev` back-merge jobs and `Open a PR to main` messages in GitHub Actions are
+normal on a solo `main`-only repo.
+
 ## Shared AI workspace
 
 - [.ai/agents/](.ai/agents/) - canonical, tool-agnostic agent definitions.

@@ -18,6 +18,7 @@ a resilient fingerprint and a focused Kotlin patch.
 
 - `patches/src/main/kotlin/<group-path>/patches/<app>/<category>/Fingerprints.kt`
 - `patches/src/main/kotlin/<group-path>/patches/<app>/<category>/<Behavior>Patch.kt`
+- `patches/src/test/kotlin/<App>SmokeTest.kt` when a patch is added or changed
 - Compatibility constant in
   `patches/src/main/kotlin/<group-path>/patches/shared/Constants.kt`
 - Extension code under `extensions/extension/src/main/java/<group-path>/extension/`
@@ -91,16 +92,34 @@ index. For shared Morphe utilities see `.ai/steering/06-morphe-ecosystem-tools.m
    - `description` is non-empty and ends with a period.
    - `compatiblePackages` will be non-empty with the exact package and version.
    - No duplicate patch names and no malformed version strings.
-8. Build and self-heal before handoff:
+8. Build, test and self-heal before handoff:
    - Run `./gradlew buildAndroid`.
    - On failure, read the compiler error, fix the source and rerun. Limit: 3
      attempts. Never disable AnimalSniffer or weaken a fingerprint to pass.
-   - After the build passes, run `./gradlew generatePatchesList` and validate
-     the metadata.
+   - Run `./gradlew test`.
+   - After the build and tests pass, run `./gradlew generatePatchesList` and
+     validate the metadata.
    - If it still fails after 3 attempts, stop and report the exact error and
      file. Do not hand off a broken build.
 9. Do not run the full deploy. Hand off to `patch-deployer` for CLI dry-run,
    device testing and the git gate.
+
+## Smoke tests
+
+Every new or changed app patch gets a lightweight Gradle test under
+`patches/src/test/kotlin/<App>SmokeTest.kt`. See
+`.ai/steering/10-automated-smoke-testing.md`.
+
+- Put the fixture at `apks/<slug>/base.apk` and skip with `assumeTrue` when it
+  is absent. Never commit APKs.
+- Load the built MPP and apply the real patch to the fixture.
+- Assert each fingerprint resolves to exactly one method.
+- Assert the patch applied: the emitted method exists, the hook is at the
+  expected instruction, the stock body is preserved, and the register count is
+  unchanged unless intended.
+- For manifest/resource surgery, read the patched APK back and assert the entry
+  changed.
+- Keep tests deterministic: no network, no device, use `@TempDir`.
 
 ## File conventions
 
