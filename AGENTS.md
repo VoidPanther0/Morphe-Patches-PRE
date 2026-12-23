@@ -199,10 +199,11 @@ These come from `README.md` and `.releaserc`:
 
 - **All work happens on the `main` branch.** There is no `dev` branch and no
   other long-lived branch. Do not create one.
-- Use semantic commit messages. Keep to three normal types:
-  - `feat: ...` - new feature, creates a minor release.
-  - `fix: ...` - bug fix, creates a patch release.
-  - `chore: ...` - no user-facing release.
+- Always use semantic commit messages:
+  - `feat: ...` - added a new feature.
+  - `fix: ...` - some problem now fixed.
+  - `chore: ...` - random change you do not want in the user-facing changelog.
+- `feat:` and `fix:` create a new release automatically; `chore:` does not.
 - `perf:` creates a patch release. `bump:` creates a patch release.
   `build(Needs bump):` creates a patch release.
 - `feat` and `fix` on `main` create releases automatically.
