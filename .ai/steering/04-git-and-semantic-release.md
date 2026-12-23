@@ -12,7 +12,10 @@ channel. Releases are automated from semantic commits.
 Rules:
 
 - Commit directly on `main`.
-- Do not create a `dev` branch or any other long-lived branch.
+- Never create or switch to a `dev` branch. A solo patch repository releases
+  from `main`; `dev` only adds merge overhead and stale generated files.
+- `Back merge main to dev (Skipped)` and `Open a PR to main` in GitHub Actions
+  are normal and harmless when you work on `main`.
 - Keep one logical change per commit.
 
 ```bash

@@ -15,4 +15,6 @@ version strings. Test-patch the target APK with `bin/morphe-cli.jar` and confirm
 `jadb` when installed) on a connected device, verify the behavior, and write
 `analysis/<app>/notes/deploy.md`. Commit as
 `feat(<app>):` or `fix(<app>):` and push to `main` only when the request asked
-for it. Never create a release.
+for it. Work on `main` directly; never create or switch to a `dev` branch.
+GitHub Actions messages like `Back merge main to dev (Skipped)` or
+`Open a PR to main` are normal and harmless on `main`. Never create a release.

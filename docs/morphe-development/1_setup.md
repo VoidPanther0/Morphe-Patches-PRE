@@ -16,8 +16,8 @@ Read the readme notes in https://github.com/morpheapp/morphe-patches-template fo
     mkdir morphe
     cd morphe
    
-    git clone -b dev https://github.com/MorpheApp/morphe-desktop
-    git clone -b dev https://github.com/MyGitHubUserAccount/morphe-patches-template
+    git clone https://github.com/MorpheApp/morphe-desktop
+    git clone https://github.com/MyGitHubUserAccount/morphe-patches-template
     ```
 
 2. **Build**

@@ -285,8 +285,11 @@ verification is detailed in
 
 These come from `README.md` and `.releaserc`:
 
-- **All work happens on the `main` branch.** There is no `dev` branch and no
-  other long-lived branch. Do not create one.
+- **All work happens on the `main` branch.** Never create or switch to a `dev`
+  branch. A solo patch repository releases from `main`; a `dev` branch only adds
+  merge overhead and stale generated files. In GitHub Actions, messages such as
+  `Back merge main to dev (Skipped)` and `Open a PR to main` are normal and
+  harmless when you already work on `main`.
 - Always use semantic commit messages:
   - `feat: ...` - added a new feature.
   - `fix: ...` - some problem now fixed.

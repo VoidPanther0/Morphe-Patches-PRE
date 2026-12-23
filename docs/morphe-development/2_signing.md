@@ -24,7 +24,7 @@ The [patches template](https://github.com/MorpheApp/morphe-patches-template) is 
    (Settings > Secrets and variables > Actions).
 4. Keep a backup of `morphe-signing.key` somewhere safe, like a password manager, and delete the file.
 
-Every release is signed from then on, dev releases included. The release workflow also publishes your
+Every release is signed from then on, pre-release builds included. The release workflow also publishes your
 public key in `patches-bundle.json`, so Morphe knows your key before it installs your first release.
 
 If your repository was created from an older template, add `MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}`

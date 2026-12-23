@@ -181,6 +181,11 @@ what was verified.
 Run this only when the request asked for deployment, commit or push. Otherwise
 stop after `deploy.md`.
 
+Work on `main` directly. Never create or switch to a `dev` branch. A solo patch
+repository does not need one; it only adds merge overhead and stale generated
+files. When GitHub Actions prints `Back merge main to dev (Skipped)` or
+`Open a PR to main`, that is normal and harmless if you are already on `main`.
+
 1. Check for sensitive or ignored files:
 
    ```bash
