@@ -25,6 +25,14 @@ checkout: 2 skills, 6 agents and the shared steering notes.
 Install one or more. OpenCode is the default for this workspace because it reads
 `.opencode/skills` and `.opencode/agents` directly.
 
+Install every CLI at once (PowerShell, Node.js required for the npm lines):
+
+```powershell
+npm install -g @opencode/cli; irm https://claude.ai/install.ps1 | iex; powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"; npm install -g @google/gemini-cli; irm https://antigravity.google/cli/install.ps1 | iex
+```
+
+Prefer one tool? Use its section below.
+
 ### OpenCode
 
 ```powershell
@@ -122,9 +130,10 @@ What it can do: Google's agentic app, IDE and CLI (`agy`). The CLI gives you
 subagent workflows, slash commands for skills/MCP/hooks, configurable
 permissions and themes, and runs in the terminal next to your codebase.
 
-## Step 2: Install the AI workspace
+## Step 2: Install all skills and agents (one command)
 
-Run this in PowerShell. It clones the template and copies the workspace into it:
+This single command installs every skill, every agent, the steering notes and
+the instruction files into a template checkout:
 
 ```powershell
 git clone https://github.com/MorpheApp/morphe-patches-template.git; cd morphe-patches-template; irm https://raw.githubusercontent.com/VoidPanther0/Morphe-Patches-PRE/main/scripts/install-ai-workspace.ps1 | iex
@@ -139,6 +148,9 @@ irm https://raw.githubusercontent.com/VoidPanther0/Morphe-Patches-PRE/main/scrip
 Re-run the same command to update. Existing workspace files are overwritten;
 the template's Gradle files are not touched.
 
+The installer is verified by the `Verify installer` GitHub workflow on Windows
+and Linux whenever the script changes.
+
 ## What gets installed
 
 | Path | Contents |
@@ -149,7 +161,6 @@ the template's Gradle files are not touched.
 | `.opencode/skills/` | `apk-reverse-engineer`, `morphe-patch-builder` |
 | `scripts/` | Morphe CLI setup, remote decompilation, this installer |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Agent instructions |
-| `.env.example` | Environment variables for the helper scripts |
 
 The installer checks for `settings.gradle.kts` before copying, so it refuses to
 run outside a Morphe template checkout.
@@ -188,14 +199,16 @@ their own skills/plugins setup.
 
 ## Optional: helper environment
 
-The decompilation and CLI scripts read `.env`:
+The decompilation and CLI scripts read `.env`. Create it in the template root
+with only the values you use:
 
 ```bash
-cp .env.example .env
+KAGGLE_API_TOKEN=
+KAGGLE_KERNEL_ID=
+GITHUB_TOKEN=
 ```
 
-Fill in the Kaggle and GitHub values you use. Never commit `.env`, APKs,
-decompiled output or signing keys.
+Never commit `.env`, APKs, decompiled output or signing keys.
 
 ## Troubleshooting
 
