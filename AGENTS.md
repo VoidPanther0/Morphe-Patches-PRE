@@ -174,17 +174,16 @@ Run before declaring work done:
 
 These come from `README.md` and `.releaserc`:
 
-- **Make all changes on the `dev` branch.** `main` is for stable releases.
-- Merge `dev` into `main` only when ready for a stable release. Do not squash.
-  Merge only.
+- **All work happens on the `main` branch.** There is no `dev` branch and no
+  other long-lived branch. Do not create one.
 - Use semantic commit messages. Keep to three normal types:
   - `feat: ...` - new feature, creates a minor release.
   - `fix: ...` - bug fix, creates a patch release.
   - `chore: ...` - no user-facing release.
 - `perf:` creates a patch release. `bump:` creates a patch release.
   `build(Needs bump):` creates a patch release.
-- `feat` and `fix` on `dev` create pre-releases automatically.
-- Users opt into `dev` pre-releases in Morphe Manager.
+- `feat` and `fix` on `main` create releases automatically.
+- Pre-releases do not exist. `main` is the only branch.
 - **Never create or upload a release by hand.** `release.yml` and `.releaserc`
   handle versioning, changelog, bundle metadata and assets.
 - **Never force-push semantic-release commits.** If a release breaks, make a
@@ -219,7 +218,7 @@ These come from `README.md` and `.releaserc`:
 - [ ] `./gradlew buildAndroid` passes.
 - [ ] `./gradlew check` passes.
 - [ ] No generated file, APK, secret or ignored directory was committed.
-- [ ] Commit message is semantic and the change is on `dev` when committing.
+- [ ] Commit message is semantic and the change is on `main` when committing.
 
 ## References
 
