@@ -6,12 +6,14 @@ This repository uses `dev` for work and `main` for stable releases. Releases are
 
 | Branch | Purpose |
 |---|---|
-| `dev` | All development. Pre-releases are published from here. |
-| `main` | Stable releases only. Merge `dev` when ready. |
+| `dev` | All development and integration. No releases. |
+| `main` | Stable releases only. Merge `dev` after full verification. |
 
 Rules:
 
 - Never push directly to `main`.
+- Merge `dev` into `main` only after `./gradlew buildAndroid`,
+  `./gradlew check` and patched-APK verification pass.
 - Merge `dev` into `main`; never squash.
 - Keep one logical change per commit.
 
@@ -57,8 +59,8 @@ Do not stage them by hand. If a release changed them, pull the release commit.
 ## Release flow
 
 1. Commit on `dev` with a semantic message.
-2. CI builds and creates a pre-release for `feat` or `fix`.
-3. Test the pre-release.
+2. CI builds and tests `dev`.
+3. Verify the patched APK on a device or emulator.
 4. Merge `dev` into `main` without squashing.
 5. CI creates the stable release.
 
@@ -85,6 +87,7 @@ Never:
 - [ ] On `dev`
 - [ ] `./gradlew buildAndroid` passes
 - [ ] `./gradlew check` passes
+- [ ] Patched APK launches and target behavior is verified
 - [ ] No generated file staged
 - [ ] No `.env`, token, keystore, APK or `analysis/` content staged
 - [ ] Commit message is semantic

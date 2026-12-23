@@ -174,16 +174,18 @@ Run before declaring work done:
 
 These come from `README.md` and `.releaserc`:
 
-- **All work happens on the `main` branch.** There is no `dev` branch and no
-  other long-lived branch. Do not create one.
+- **Work happens on the `dev` branch.** `main` is for stable releases only.
+  Never commit or push directly to `main`.
+- Merge `dev` into `main` only after full verification: `./gradlew buildAndroid`,
+  `./gradlew check`, and the patched APK tested on a device or emulator.
 - Use semantic commit messages. Keep to three normal types:
   - `feat: ...` - new feature, creates a minor release.
   - `fix: ...` - bug fix, creates a patch release.
   - `chore: ...` - no user-facing release.
 - `perf:` creates a patch release. `bump:` creates a patch release.
   `build(Needs bump):` creates a patch release.
-- `feat` and `fix` on `main` create releases automatically.
-- Pre-releases do not exist. `main` is the only branch.
+- `feat` and `fix` merged into `main` create releases automatically.
+- Do not publish pre-releases. `dev` is integration only; `main` is release.
 - **Never create or upload a release by hand.** `release.yml` and `.releaserc`
   handle versioning, changelog, bundle metadata and assets.
 - **Never force-push semantic-release commits.** If a release breaks, make a
@@ -217,8 +219,11 @@ These come from `README.md` and `.releaserc`:
 - [ ] Patch is minimal and compatibility is declared.
 - [ ] `./gradlew buildAndroid` passes.
 - [ ] `./gradlew check` passes.
+- [ ] Patched APK launches and the target behavior is verified on a device or
+      emulator.
 - [ ] No generated file, APK, secret or ignored directory was committed.
-- [ ] Commit message is semantic and the change is on `main` when committing.
+- [ ] Commit message is semantic and the change is on `dev`.
+- [ ] `dev` is merged into `main` only after every check above passes.
 
 ## References
 
