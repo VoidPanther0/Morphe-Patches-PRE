@@ -18,6 +18,46 @@ Instructions for coding agents working in this repository.
 Do not change the patcher version, Gradle plugin version or group without a
 clear reason and an explicit request.
 
+## AI workspace and multi-agent pipeline
+
+This repository is also a self-contained APK patching workspace.
+
+| Path | Purpose |
+|---|---|
+| `.ai/agents/` | Canonical, tool-agnostic agent definitions |
+| `.ai/steering/` | Long-form engineering guides |
+| `.opencode/agents/` | OpenCode adapters for the canonical agents |
+| `.opencode/skills/` | Project skills loaded with the `skill` tool |
+| `analysis/<app>/` | Per-app workspace. Gitignored. |
+| `workspace/` | Scratch space. Gitignored. |
+| `_reference/` | Read-only reference clones. Gitignored. |
+| `bin/` | Local Morphe CLI JAR. Gitignored. |
+| `scripts/` | Setup and remote decompilation helpers |
+
+Pipeline:
+
+```text
+recon -> decompile -> hunt targets -> write patch -> build + deploy
+```
+
+| Stage | Agent | Output |
+|---|---|---|
+| Route | `orchestrator` | Next-stage handoff |
+| Recon | `apk-recon` | `analysis/<app>/notes/recon.md` |
+| Decompile | `apk-decompiler` | `analysis/<app>/decompiled/`, `analysis/<app>/smali/` |
+| Hunt | `target-hunter` | `analysis/<app>/notes/targets.md` |
+| Write | `patch-writer` | Kotlin patch files |
+| Deploy | `patch-deployer` | MPP, patched APK, `analysis/<app>/notes/deploy.md` |
+
+Rules:
+
+- Read `.ai/agents/<id>.md` before acting as that agent.
+- OpenCode uses the adapters in `.opencode/agents/`.
+- Claude Code and Gemini CLI enter through `CLAUDE.md` and `GEMINI.md`.
+- Check `analysis/<app>/` state before routing. Never guess the stage.
+- Never write secrets, APKs, decompiled code or build output into git.
+- The orchestrator routes. Specialists do the work.
+
 ## Mandatory skills
 
 Load the matching project skill before starting the task:
@@ -54,8 +94,15 @@ patches/src/main/kotlin/app/template/patches/
 extensions/extension/src/main/java/app/template/extension/
   <Feature>Patch.java        # Complex runtime logic.
 docs/                        # Morphe documentation. Read before coding.
+.ai/agents/                  # Canonical multi-agent definitions.
+.ai/steering/                # Engineering guides.
+.opencode/agents/            # OpenCode adapters.
+.opencode/skills/            # Project skills.
+scripts/                     # Setup and remote decompilation.
+analysis/                    # Per-app APK workspace. Gitignored.
 _reference/                  # Shallow reference clones. Gitignored.
-workspace/                   # APK analysis scratch space. Gitignored.
+workspace/                   # Scratch space. Gitignored.
+bin/                         # Local Morphe CLI JAR. Gitignored.
 ```
 
 - Do not commit `_reference/`, `workspace/`, APKs, decompiled output, build

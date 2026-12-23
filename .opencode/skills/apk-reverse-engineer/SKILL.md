@@ -24,11 +24,74 @@ at evidence. Load `morphe-patch-builder` to write the patch.
 
 ## Tools
 
-- JDK 21 or newer.
-- `apktool` for resources, manifest and smali.
-- `jadx` for readable Java and cross references.
-- `adb` only when testing on a device.
-- Check availability first: `apktool --version`, `jadx --version`.
+| Tool | Use |
+|---|---|
+| `aapt` / `aapt2` | Manifest, package, version, permissions, resources |
+| `apktool` | Resources, manifest, smali |
+| `jadx` | Readable Java/Kotlin and cross references |
+| `baksmali` / `smali` | Disassemble and reassemble DEX |
+| `rg` | Fast search across Java, smali and strings |
+| `adb` | Only for device testing |
+
+Check availability first:
+
+```bash
+aapt version; jadx --version; apktool --version; baksmali --version; rg --version
+```
+
+### aapt workflow
+
+```bash
+aapt dump badging "<apk>" > workspace/<app>/badging.txt
+aapt dump permissions "<apk>" > workspace/<app>/permissions.txt
+aapt dump xmltree "<apk>" AndroidManifest.xml > workspace/<app>/manifest.txt
+```
+
+Use it to get package, version, SDK levels, launcher activity, native ABIs and
+permissions before decoding anything.
+
+### jadx workflow
+
+```bash
+jadx -d workspace/<app>/jadx --show-bad-code "<apk>"
+rg -n '<search term>' workspace/<app>/jadx/sources -g '*.java' -g '*.kt'
+```
+
+Search strings, endpoints, SDK classes and error messages. Use the class name
+and method descriptor to locate the same code in smali.
+
+### baksmali workflow
+
+```bash
+baksmali d "<apk>" -o workspace/<app>/smali
+rg -n 'Lcom/example/Foo;->bar' workspace/<app>/smali
+sed -n '/\.method .*bar/,/\.end method/p' workspace/<app>/smali/com/example/Foo.smali
+```
+
+For split APKs, disassemble every `classes*.dex` into the same tree, or the class
+may appear missing.
+
+To reassemble one modified method for a quick experiment:
+
+```bash
+smali a workspace/<app>/smali -o workspace/<app>/patched.dex
+```
+
+### ripgrep workflow
+
+```bash
+# Files that mention an SDK
+rg -l -i 'applovin|admob|ironsource' workspace/<app>/jadx/sources -g '*.java'
+
+# Exact method descriptor in smali
+rg -n 'Lcom/example/Ads;->shouldShow' workspace/<app>/smali
+
+# String constants
+rg -n 'const-string.*showBannerAds' workspace/<app>/smali
+```
+
+Search behavior strings first, obfuscated names last. Use `-g` to keep searches
+inside Java, Kotlin or smali files.
 
 ## Workflow
 
@@ -105,6 +168,55 @@ at evidence. Load `morphe-patch-builder` to write the patch.
    versions. Record the instruction index and surrounding smali.
 
 8. Produce fingerprint evidence for `morphe-patch-builder`.
+
+## Target hunting recipes
+
+### Ad SDKs
+
+```bash
+rg -l -i 'admob|applovin|unityads|ironsource|vungle|adcolony|chartboost|facebook ads' \
+   workspace/<app>/jadx/sources -g '*.java'
+rg -n -i 'loadAd|showAd|interstitial|rewarded|banner' \
+   workspace/<app>/jadx/sources -g '*.java'
+```
+
+Follow the loader to the decision method: `shouldShow`, `canShow`, `isLoaded`,
+`isAdAvailable`. Prefer one gate over many view changes. Check rewarded ads
+separately.
+
+### Billing and entitlements
+
+```bash
+rg -n -i 'isPremium|isSubscribed|isPro|purchase|billing|license|entitle' \
+   workspace/<app>/jadx/sources -g '*.java'
+rg -n 'Lcom/android/billingclient|Lcom/android/vending' workspace/<app>/smali
+```
+
+Find the source of truth: local flag, billing state, receipt response or server
+model. Patch the feature gate when the purchase flow has side effects.
+
+### Telemetry
+
+```bash
+rg -n -i 'firebase|analytics|adjust|appsflyer|segment|logEvent|trackEvent' \
+   workspace/<app>/jadx/sources -g '*.java'
+rg -n 'const-string.*(events|analytics|tracking)' workspace/<app>/smali
+```
+
+Prefer disabling the client once over deleting every call. Do not remove crash
+reporting unless asked.
+
+## Dalvik bytecode verification
+
+Before declaring a target, prove it in smali:
+
+- [ ] Full descriptor matches: class, method name, parameter types, return type.
+- [ ] The method body contains the expected branch, field or call.
+- [ ] Callers are known, and the one you patch is the one that controls behavior.
+- [ ] The instruction index is recorded with the surrounding smali.
+- [ ] Register usage is understood. Parameters are `p*`, locals `v*`.
+- [ ] The method is unique (`rg` count) or a second trait disambiguates it.
+- [ ] The fingerprint candidate does not rely on an obfuscated name.
 
 ## Finding target methods checklist
 

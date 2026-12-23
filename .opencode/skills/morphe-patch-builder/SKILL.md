@@ -266,6 +266,69 @@ public class AdsPatch {
 - If `checkAndroidApi` fails, replace the unavailable API or move the logic into
   the extension. Do not disable AnimalSniffer.
 
+## Morphe Patcher 2.9.0 field notes
+
+These are the 2.9.0 behaviors that change how patch code is written. Re-check
+`docs/5_patcher_changes.md` before using an older example.
+
+- **Unified patch API.** Use `patch { }` from `app.morphe.patcher.patch`.
+  `bytecodePatch`, `resourcePatch` and `rawResourcePatch` are legacy. New code
+  must not use them.
+- **Global functions.** `classDefBy`, `mutableClassDefBy`, `resourceFile`,
+  `document`, `decode`, `validate` and friends are called directly while an APK
+  is being patched. Do not thread a `BytecodePatchContext` or
+  `ResourcePatchContext` through new helpers.
+- **Temporary registers.** `addInstructions()` and `replaceInstructions()`
+  accept `t0`, `t1`, ... The patcher chooses free registers and can add
+  registers without moving fingerprint indexes. Prefer this over manual
+  `findFreeRegister` work.
+- **Any register in any instruction.** The patcher converts `const/4` to
+  `const/16`, a call to a range call, or copies to a free register when needed.
+  Do not hand-write those workarounds.
+- **External labels.** `addInstructions(index, smali, ExternalLabel(...))` is
+  the 2.9.0 form. `addInstructionsWithLabels()` is deprecated.
+- **`addMethod()` and `addPatchInterface()`.** Use them instead of constructing
+  `ImmutableMethod`, calling `toMutable()` and adding it by hand.
+- **`matchAllMethodIndicesForEach()` and `replaceStrings()`.** Use them for
+  every matching instruction or a bulk string replacement instead of a manual
+  class walk.
+- **`resourceXml()`.** Prefer it over `document()` for compiled XML. It edits
+  the resource table directly and is much faster.
+- **`validate`.** It is true under `--validate`. Use it for development-only
+  assertions, including resource existence and `minSdk` checks. Do not make
+  normal patching depend on it.
+
+## Resilient fingerprint checklist
+
+- [ ] Anchored on behavior: unique strings, stable library calls, field types,
+      interfaces or resource ids.
+- [ ] No obfuscated class or method names.
+- [ ] Return type and parameter list match the target descriptor.
+- [ ] `isStatic` used instead of exact `accessFlags` when only staticness matters.
+- [ ] Filters in instruction order, with `MatchAfterImmediately()` or
+      `MatchAfterWithin(n)` only where the distance is real.
+      `MatchBefore*` used when the unique anchor comes later.
+- [ ] `classFingerprint` used when a second fingerprint should stay in one class.
+- [ ] Lambda references used when a filter depends on another fingerprint.
+- [ ] `matchSingle()` used while developing when uniqueness matters.
+- [ ] A `LegacyFingerprint` exists for older supported app versions when needed.
+- [ ] The fingerprint still matches after the app version changes, or the
+      compatibility target was narrowed.
+
+## Build failure matrix
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| Fingerprint does not match | Wrong descriptor, filter order, split DEX, app version | Re-check smali evidence; try `matchOrNull()`; verify against the exact APK |
+| More than one method matched | Fingerprint too loose | Add a stable filter or use `matchSingle()` to surface it |
+| `checkAndroidApi` failure | JDK API missing on Android 26 | Replace API or move logic to the extension |
+| Unresolved reference `patch` | Wrong import or old API | Import `app.morphe.patcher.patch.patch` |
+| Unresolved reference `returnEarly` | Missing util import | Import `app.morphe.patcher.util.returnEarly` |
+| Register error in injected smali | Manual register, wrong index | Use `t0`, `t1`, ... and re-read indexes |
+| Index points at the wrong instruction | Method changed after an earlier hook | Hook from last index to first, or `clearMatch()` |
+| Extension class not found | Extension not merged or wrong descriptor | Check `extendWith(...)` and the full `L...;` descriptor |
+| Build passes, app crashes | Hook clobbers state or returns from a method with side effects | Inspect logcat; try `returnLate` or a narrower hook |
+
 ## Do not
 
 - Do not edit generated files: `patches-list.json`, `patches-bundle.json`,
