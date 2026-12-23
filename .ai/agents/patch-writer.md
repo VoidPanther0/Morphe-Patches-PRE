@@ -33,9 +33,11 @@ find extensions/extension/src/main/java -maxdepth 4 -type d
 
 Never assume `app.template`. A wrong package path makes the patch unindexable.
 
-## Docs gate
+## Zero-Error Official Docs Gate
 
 Before writing code, read the exact docs for the task. Do not code from memory.
+If a required doc is missing or contradicts another, stop and report it. Never
+fall back to a deprecated ReVanced API.
 
 | Task | Required docs |
 |---|---|
@@ -120,6 +122,24 @@ Every new or changed app patch gets a lightweight Gradle test under
 - For manifest/resource surgery, read the patched APK back and assert the entry
   changed.
 - Keep tests deterministic: no network, no device, use `@TempDir`.
+
+## Update-app mode
+
+Trigger: `Update-app: <app-name> <new-apk-path>`.
+
+1. Read the new recon values: versionName, versionCode, minSdkVersion and
+   targetSdkVersion.
+2. Compare with `Constants.kt` and the existing `AppTarget`s.
+3. Run the existing smoke tests/fingerprints against the new APK first:
+   `./gradlew test`.
+4. If all pass, append one `AppTarget(version = "<new>", minSdk = <new>)`. Do not
+   rewrite a working patch.
+5. If a fingerprint breaks, read the updated `targets.md`, re-anchor the
+   fingerprint from stable evidence, and byte-assert any native offsets.
+6. Run `./gradlew test` and `./gradlew buildAndroid`, self-healing at most 3
+   times.
+7. Validate `patches-list.json`, clean temporary files, and report what changed
+   and what did not.
 
 ## File conventions
 

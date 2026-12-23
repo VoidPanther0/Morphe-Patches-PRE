@@ -65,22 +65,43 @@ patching, device A/B and the pre-commit gate.
 
 ### Run the autonomous pipeline
 
-Drop the APK in the project and send this to the MorphePatcher agent:
+Drop one or more APKs, APKMs or XAPKs in the project and send this to the
+MorphePatcher agent:
 
 ```text
 Auto-pipeline: analysis/myapp/app.apk
+Auto-pipeline: workspace/
+Auto-pipeline: app1.apk, app2.apk, app3.apk
 ```
 
 Or start it from the OpenCode CLI:
 
 ```powershell
-opencode run "Auto-pipeline: analysis/myapp/app.apk"
+opencode run "Auto-pipeline: workspace/"
 ```
 
-MorphePatcher runs `apk-recon -> apk-decompiler -> target-hunter ->
-patch-writer -> patch-deployer` in order and only pauses on a failed gate or a
-critical ambiguity. Add "deploy" to the request when you also want the APK
-patched, installed and committed.
+MorphePatcher processes each app sequentially through
+`apk-recon -> apk-decompiler -> target-hunter -> patch-writer -> smoke-test and build -> cleanup`
+and only pauses on a failed gate or a critical ambiguity. A per-app failure is
+recorded and the batch moves on unless the failure is global. Add "deploy" to
+the request when you also want the APK patched, installed and committed.
+
+### Update an existing app
+
+```text
+Update-app: myapp C:\downloads\myapp-2.3.0.apk
+```
+
+Update-app first runs the existing fingerprints and smoke tests against the new
+APK. If they still resolve, it only appends the new version to compatibility. If
+a fingerprint broke, it decompiles the affected classes, re-anchors the
+fingerprint, verifies offsets, then runs `./gradlew test` and
+`./gradlew buildAndroid`.
+
+After a successful app build and verification, temporary decompiled output and
+dry-run APKs are cleaned up automatically. Notes such as `recon.md`,
+`targets.md` and `deploy.md` are kept. See
+`.ai/steering/14-workspace-cleanup.md`.
 
 ## Skills included
 

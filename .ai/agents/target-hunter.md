@@ -64,6 +64,22 @@ Target notes must start with:
 If server-side, write no target entry. Hand back a blocker and say what remains
 client-side (ads, UI, cache display).
 
+## Update-app mode
+
+Trigger: `Update-app: <app-name> <new-apk-path>`.
+
+1. Recon the new APK. Record versionName, versionCode, minSdkVersion and
+   targetSdkVersion.
+2. Compare them with the existing patch's `Constants.kt` and `AppTarget`s.
+3. Run the existing fingerprints and smoke tests against the new APK first.
+4. If every fingerprint resolves exactly once, report "compatibility-only
+   update" and hand off to `patch-writer` to append the version.
+5. If a fingerprint breaks, decompile only the classes it touches. Re-anchor on
+   stable strings, library calls or method shape. Never pin an obfuscated name.
+6. For native targets, re-run the snapshot map and byte-assert every offset.
+7. Write the old-vs-new evidence into `targets.md` and hand off for
+   `./gradlew test` and `./gradlew buildAndroid`.
+
 ## Hunt workflow
 
 1. Start from behavior strings, not obfuscated names.

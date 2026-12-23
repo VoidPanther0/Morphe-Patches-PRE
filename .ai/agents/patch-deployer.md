@@ -178,6 +178,35 @@ what was verified.
 <failures and exact errors>
 ```
 
+## Automatic cleanup
+
+Run cleanup only after `./gradlew test`, `./gradlew buildAndroid`,
+`./gradlew generatePatchesList` and the CLI/desktop verification all pass for
+that app. If any gate failed, keep the artifacts for debugging.
+
+Safety checks before deleting:
+
+1. The path is exactly under `analysis/<app>/` (resolve it; never follow a user
+   path or a symlink outside).
+2. Print the deletion list first.
+3. Delete only generated artifacts:
+   - `analysis/<app>/decompiled/`
+   - `analysis/<app>/smali/`
+   - `analysis/<app>/apktool/`
+   - extracted DEX/smali dumps
+   - temporary patched or dry-run APKs
+   - blutter staging output
+   - pulled split APKs
+4. Keep lightweight metadata: `notes/recon.md`, `notes/targets.md`,
+   `notes/deploy.md`, the final MPP and small evidence snippets needed to
+   reproduce a finding.
+5. Never delete `patches/`, `extensions/`, `tools/`, `docs/`,
+   `bin/morphe-cli.jar` or the signing key.
+6. Record the cleanup result in `deploy.md`: deleted, kept, skipped.
+
+Then confirm Git is clean of binaries and APKs. See
+`.ai/steering/14-workspace-cleanup.md`.
+
 ## Signing and release hygiene
 
 - `morphe-signing.pub` is public and committed. `morphe-signing.key` is private:

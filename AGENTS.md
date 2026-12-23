@@ -68,10 +68,20 @@ Rules:
 ### Auto-Pipeline
 
 A request that starts with `Auto-pipeline:` (or asks for the full pipeline) runs
-every stage in order without manual handoffs:
+every stage in order without manual handoffs. It accepts one app or a batch:
 
 ```text
-apk-recon -> apk-decompiler -> target-hunter -> patch-writer -> patch-deployer
+Auto-pipeline: analysis/<app>/<app>.apk
+Auto-pipeline: workspace/
+Auto-pipeline: app1.apk, app2.apk, app3.apk
+```
+
+Inputs can be APK, APKM, XAPK or split sets. Process apps sequentially, one at a
+time, with a separate `analysis/<app>/` per app:
+
+```text
+apk-recon -> apk-decompiler -> target-hunter -> patch-writer
+          -> smoke-test and build -> cleanup
 ```
 
 MorphePatcher continues when a stage gate passes and pauses only on a failed
@@ -81,18 +91,36 @@ gate or a critical ambiguity:
 |---|---|
 | `apk-recon` | `recon.md` has packageName, versionName, minSdkVersion, targetSdkVersion and the Play ID (or why it is unavailable) |
 | `apk-decompiler` | `decompiled/` and `smali/` are both non-empty |
-| `target-hunter` | `targets.md` has a full smali descriptor, instruction evidence and a candidate fingerprint |
-| `patch-writer` | Patch compiles, `buildAndroid` passes, `generatePatchesList` metadata is valid |
-| `patch-deployer` | CLI test patch reports 0 failures; device install verified when requested |
+| `target-hunter` | `targets.md` has a feasibility verdict, full smali descriptor, instruction evidence and a candidate fingerprint |
+| `patch-writer` | Docs gate satisfied, patch compiles, `test` and `buildAndroid` pass, `generatePatchesList` metadata is valid |
+| `patch-deployer` | CLI test patch reports 0 failures; signing checks pass; cleanup done; device install verified when requested |
 
-On a pause, report the exact stage, command, error and the one input needed.
-Deployment, commit and push happen only when the request asks for them. Details
-are in `.ai/agents/MorphePatcher.md`.
+A per-app failure is recorded and the batch moves to the next app, unless the
+failure is global (missing tool, dirty Git state, broken Gradle). On a pause,
+report the exact stage, command, error and the one input needed. Deployment,
+commit and push happen only when the request asks for them. Details are in
+`.ai/agents/MorphePatcher.md` and `.ai/steering/13-batch-and-update-workflows.md`.
 
 Metadata flows automatically: recon extracts packageName, versionName,
 minSdkVersion and targetSdkVersion from `AndroidManifest.xml`; patch-writer puts
 packageName, versionName and minSdk into `Constants.kt`; the build loop retries
-`./gradlew buildAndroid` at most 3 times.
+at most 3 times.
+
+### Update-app
+
+```text
+Update-app: <app-name> <new-apk-path>
+```
+
+1. Recon the new APK and compare versionName/minSdkVersion with the existing
+   `Constants.kt`.
+2. Run existing fingerprints and smoke tests against the new APK first.
+3. If all resolve, append the new version (and minSdk if changed) to
+   compatibility only. Do not rewrite working patches.
+4. If a fingerprint breaks, decompile only the affected classes, re-anchor from
+   stable evidence, byte-assert native offsets, then run `./gradlew test` and
+   `./gradlew buildAndroid`.
+5. Clean temporary files and report what changed and what did not.
 
 ## Mandatory skills
 
@@ -264,6 +292,9 @@ Run before declaring work done:
 - If `checkAndroidApi` fails, fix the API usage or move the code to the
   extension. Do not disable AnimalSniffer.
 - Never commit `patches/build/`.
+- After all gates pass, clean generated decompiled artifacts and temporary APKs
+  under `analysis/<app>/` while keeping the notes. See
+  `.ai/steering/14-workspace-cleanup.md`.
 
 ### Pre-commit patch metadata checklist
 

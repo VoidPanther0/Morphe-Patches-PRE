@@ -32,7 +32,8 @@ Throughout this skill, `<root-package>` is the detected root package with dots
 (for example `com/example`). Read them from the tree; never hardcode them.
 
 Before writing or changing patch code you MUST read the docs for the task. Do
-not code from memory.
+not code from memory. If a required doc is missing or contradicts another, stop
+and report it. Never fall back to a deprecated ReVanced API.
 
 - Core architecture: `docs/1_patcher_intro.md`, `docs/2_patches_intro.md`.
 - Gradle setup, naming and layout: `docs/2_1_setup.md`,
