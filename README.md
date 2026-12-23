@@ -5,22 +5,20 @@ plus the agent definitions and steering notes that use them.
 
 ## Install into a project
 
-From a clone of this repository, run:
+Run inside the project that should receive the workspace:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Target C:\path\to\project
+npx github:VoidPanther0/Morphe-Patches-SKILL
 ```
 
-From anywhere, clone once and run the script with its full path:
+Or pass the target folder:
 
 ```powershell
-git clone https://github.com/VoidPanther0/Morphe-Patches-SKILL.git "$env:TEMP\Morphe-Patches-SKILL"
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\Morphe-Patches-SKILL\install.ps1" -Target C:\path\to\project
+npx github:VoidPanther0/Morphe-Patches-SKILL C:\path\to\project
 ```
 
-The script copies `.ai/`, `.agents/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and
-`install.ps1` (not `README.md` or `.git/`), then mirrors the workspace where each
-tool looks for it:
+It installs `.agents/`, `.ai/`, `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, then
+mirrors the workspace where each tool looks for it:
 
 | Path | Used by |
 |---|---|
@@ -29,7 +27,7 @@ tool looks for it:
 | `.claude/skills/` | Claude Code |
 | `.claude/agents/` | Claude Code subagents |
 
-Omit `-Target` to install into the current directory.
+Omit the target to install into the current directory.
 
 ## Skills included
 
@@ -42,7 +40,7 @@ Both live in `.agents/skills/<skill>/SKILL.md`.
 
 ## Requirements
 
-- PowerShell 5.1+ on Windows, or PowerShell 7+ elsewhere.
+- Node.js 16.7 or newer (`npx` ships with it).
 - One agent tool that reads the structure: OpenCode, Claude Code, Codex CLI or
   Gemini CLI.
 

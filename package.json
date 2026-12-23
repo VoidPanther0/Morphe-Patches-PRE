@@ -1,0 +1,19 @@
+{
+  "name": "morphe-patches-skill",
+  "version": "1.0.0",
+  "description": "AI skills for Android APK reverse engineering and Morphe patch development.",
+  "bin": {
+    "morphe-skills": "cli.js"
+  },
+  "files": [
+    ".agents",
+    ".ai",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "cli.js"
+  ],
+  "engines": {
+    "node": ">=16.7"
+  }
+}
