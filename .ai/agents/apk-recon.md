@@ -58,11 +58,25 @@ string search.
 
    `-s` skips smali decoding.
 
+   Extract the required metadata from the decoded manifest:
+
+   ```bash
+   aapt dump badging "<apk>" | rg "^(package|sdkVersion|targetSdkVersion)"
+   # or from apktool output:
+   rg -n 'package=|minSdkVersion|targetSdkVersion' "analysis/<app>/manifest/AndroidManifest.xml"
+   ```
+
+   Parse `packageName`, `versionName`, `versionCode`, `minSdkVersion` and
+   `targetSdkVersion`. All five are required output. Never write `null` for a
+   value that the manifest declares.
+
 5. Record in `recon.md`:
-   - package name from the APK manifest
+   - packageName from the APK manifest (required)
+   - versionName and versionCode (required)
+   - minSdkVersion (required)
+   - targetSdkVersion (required)
+   - compileSdk if present
    - Google Play Store listing ID, verified separately
-   - version name and version code
-   - minSdk, targetSdk, compileSdk if present
    - ABIs and split/standalone layout
    - launcher activity and exported components
    - permissions that matter
@@ -102,8 +116,9 @@ string search.
 - SHA-256: <hash>
 - Package: <package>
 - Play Store ID: <package id or "same as APK">
-- Version: <name> (<code>)
-- minSdk / targetSdk: <values>
+- Version: <versionName> (<versionCode>)
+- minSdkVersion: <value>
+- targetSdkVersion: <value>
 - File type: APK | APKM | XAPK | split
 - ABIs: <list>
 - Launcher: <activity>
@@ -129,4 +144,6 @@ Hand off to `apk-decompiler`.
 - Do not claim a protection exists without a string, file or manifest signal.
 - Do not assume the Play Store ID equals the manifest package. Verify it and
   record both when they differ.
+- Never hand off a `recon.md` missing packageName, versionName, minSdkVersion or
+  targetSdkVersion.
 - Keep the original APK untouched.

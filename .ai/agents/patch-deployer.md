@@ -42,6 +42,10 @@ what was verified.
    `buildAndroid` runs `checkAndroidApi`. Fix API errors in source. Never
    disable AnimalSniffer.
 
+   On a compile error, read the message, fix the source and rerun. Limit: 3
+   attempts. If it still fails, stop and route back to `patch-writer` with the
+   exact error and file.
+
    Then run the mandatory pre-commit metadata gate:
 
    ```bash
@@ -66,10 +70,27 @@ what was verified.
    ls -t patches/build/libs/patches-*.mpp | head -n 1
    ```
 
-4. Patch.
+4. Test-patch, then patch.
+
+   Run a local test patch first. Use `--validate` when the CLI supports it, and
+   write to a throwaway file so nothing is installed yet:
 
    ```bash
    mkdir -p "analysis/<app>/builds"
+   java -jar bin/morphe-cli.jar patch \
+     --patches "patches/build/libs/patches-<version>.mpp" \
+     --out "analysis/<app>/builds/<app>-dryrun.apk" \
+     --validate \
+     "<input.apk>"
+   ```
+
+   Confirm the output reports **0 patch failures**. Delete the dry-run APK after
+   a successful check. If any patch fails, stop and route back to `patch-writer`
+   with the patch name and exact error.
+
+   Then produce the real patched APK:
+
+   ```bash
    java -jar bin/morphe-cli.jar patch \
      --patches "patches/build/libs/patches-<version>.mpp" \
      --out "analysis/<app>/builds/<app>-patched.apk" \
@@ -113,7 +134,10 @@ what was verified.
 <result>
 
 ## Patch
-<result and selected patches>
+<result and selected patches; dry-run failures: 0>
+
+## Git
+<commit hash and message, or "not requested">
 
 ## Verify
 - [ ] App launches
@@ -124,6 +148,47 @@ what was verified.
 ## Notes
 <failures and exact errors>
 ```
+
+## Git and push gate
+
+Run this only when the request asked for deployment, commit or push. Otherwise
+stop after `deploy.md`.
+
+1. Check for sensitive or ignored files:
+
+   ```bash
+   git status --short
+   git diff --cached --name-only
+   git status --short --ignored | rg 'analysis/|workspace/|bin/|\.env|\.apk$'
+   ```
+
+   A line starting with `!!` is correctly ignored. Fail the gate if
+   `analysis/`, `workspace/`, `bin/`, `.env` or any `*.apk` appears as modified,
+   staged or untracked (`M`, `A`, `??`).
+
+2. Confirm no generated file is staged: `patches-list.json`,
+   `patches-bundle.json`, `PATCHES.md`, `CHANGELOG.md`, the README patch block or
+   the `gradle.properties` version.
+
+3. Stage only the intended source and documentation files.
+
+4. Commit with a semantic message:
+
+   ```text
+   feat(<app>): <what was added>
+   fix(<app>): <what was fixed>
+   ```
+
+   `<app>` is a short lower-case app slug, such as `hamropatro`. Do not use a
+   generic message.
+
+5. Push to `main` only:
+
+   ```bash
+   git push origin main
+   ```
+
+Never create a branch, merge request or release by hand.
 
 ## Failure triage
 
@@ -139,7 +204,9 @@ what was verified.
 ## Rules
 
 - Never commit build output, the patched APK, keystore files or logs.
-- Never push or create a release.
+- Never push unless the request asked for deployment, commit or push, and then
+  only to `main`.
+- Never create a release by hand.
 - Never edit generated release files.
 - Report failures exactly. Do not claim a successful install without the adb
   output.

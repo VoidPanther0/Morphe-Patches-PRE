@@ -18,7 +18,7 @@ non-empty, and validate `patches-list.json` metadata.
 
 | Task | Agent definition |
 |---|---|
-| Decide the next pipeline stage | [orchestrator](.ai/agents/orchestrator.md) |
+| Decide the next pipeline stage | [MorphePatcher](.ai/agents/MorphePatcher.md) |
 | Identify an APK | [apk-recon](.ai/agents/apk-recon.md) |
 | Decompile Java and smali | [apk-decompiler](.ai/agents/apk-decompiler.md) |
 | Find and verify target methods | [target-hunter](.ai/agents/target-hunter.md) |

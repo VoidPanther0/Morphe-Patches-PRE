@@ -31,6 +31,45 @@ for it:
 
 Omit the target to install into the current directory.
 
+### Update an existing workspace
+
+Refresh the managed skill/agent files without touching patch or extension code:
+
+```powershell
+npx github:VoidPanther0/Morphe-Patches-SKILL --update C:\path\to\project
+```
+
+`--update` only refreshes entries that already exist. It never adds new files
+and never writes to `patches/` or `extensions/`.
+
+### Check prerequisites
+
+```powershell
+npx github:VoidPanther0/Morphe-Patches-SKILL --doctor C:\path\to\project
+```
+
+`--doctor` checks Node 16.7+, Java/JDK, `bin/morphe-cli.jar`, `jadx` and
+`apktool`. It is read-only and exits non-zero when a check fails.
+
+### Run the autonomous pipeline
+
+Drop the APK in the project and send this to the MorphePatcher agent:
+
+```text
+Auto-pipeline: analysis/myapp/app.apk
+```
+
+Or start it from the OpenCode CLI:
+
+```powershell
+opencode run "Auto-pipeline: analysis/myapp/app.apk"
+```
+
+MorphePatcher runs `apk-recon -> apk-decompiler -> target-hunter ->
+patch-writer -> patch-deployer` in order and only pauses on a failed gate or a
+critical ambiguity. Add "deploy" to the request when you also want the APK
+patched, installed and committed.
+
 ## Skills included
 
 | Skill | What it does |
@@ -44,6 +83,9 @@ Both live in `.opencode/skills/<skill>/SKILL.md` and reference the docs in
 ## Requirements
 
 - Node.js 16.7 or newer (`npx` ships with it).
+- JDK 21 or newer for Morphe builds.
+- `bin/morphe-cli.jar`, `jadx` and `apktool` for the full pipeline. Check with
+  `--doctor`.
 - One agent tool that reads the structure: OpenCode, Claude Code, Codex CLI or
   Gemini CLI.
 
@@ -54,7 +96,7 @@ workspace:
 
 | Path | Contents |
 |---|---|
-| `.ai/agents/` | Canonical agent definitions: `orchestrator`, `apk-recon`, `apk-decompiler`, `target-hunter`, `patch-writer`, `patch-deployer` |
+| `.ai/agents/` | Canonical agent definitions: `MorphePatcher`, `apk-recon`, `apk-decompiler`, `target-hunter`, `patch-writer`, `patch-deployer` |
 | `.ai/steering/` | Engineering guides for Gradle setup, smali and fingerprinting, bypass patterns and Git |
 | `.opencode/agents/` | OpenCode adapters for the same agents |
 | `.opencode/skills/` | Skills with their `docs/` references |

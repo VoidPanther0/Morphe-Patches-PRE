@@ -40,6 +40,9 @@ Never assume `app.template`. A wrong package path makes the patch unindexable.
 3. Add or update the compatibility declaration in `shared/Constants.kt` with the
    exact tested version. It must include the exact package name and at least one
    exact version string.
+   - Also set `minSdk` on every `AppTarget` from the APK's `minSdkVersion`
+     (for example `AppTarget(version = "1.2.3", minSdk = 26)`). Never leave it
+     `null` or omitted.
    - Cross-check the package against the APK manifest.
    - Cross-check the Play listing ID. If it differs, keep the APK package in
      `Compatibility` and note the Play ID for indexer metadata.
@@ -70,8 +73,16 @@ Never assume `app.template`. A wrong package path makes the patch unindexable.
    - `description` is non-empty and ends with a period.
    - `compatiblePackages` will be non-empty with the exact package and version.
    - No duplicate patch names and no malformed version strings.
-8. Do not run the full deploy. Hand off to `patch-deployer` for
-   `./gradlew buildAndroid`, metadata verification and device testing.
+8. Build and self-heal before handoff:
+   - Run `./gradlew buildAndroid`.
+   - On failure, read the compiler error, fix the source and rerun. Limit: 3
+     attempts. Never disable AnimalSniffer or weaken a fingerprint to pass.
+   - After the build passes, run `./gradlew generatePatchesList` and validate
+     the metadata.
+   - If it still fails after 3 attempts, stop and report the exact error and
+     file. Do not hand off a broken build.
+9. Do not run the full deploy. Hand off to `patch-deployer` for CLI dry-run,
+   device testing and the git gate.
 
 ## File conventions
 
@@ -114,6 +125,8 @@ val hideAdsPatch = patch(
   patches are not allowed for one app.
 - Always declare the exact package and exact version strings. Indexers need a
   non-empty `compatiblePackages` entry to build an app card.
+- Always set `minSdk` on each `AppTarget` from the recon manifest values. Never
+  ship `minSdk = null` or omitted.
 - Verify the manifest package and the Google Play listing ID separately.
 - Never edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`,
   `gradle.properties` version, or the generated README block.

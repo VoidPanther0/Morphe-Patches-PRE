@@ -9,6 +9,8 @@ Read and follow the canonical definition in `.ai/agents/patch-deployer.md`.
 Run `./gradlew buildAndroid` and `./gradlew check`, then verify
 `patches-list.json` has a non-empty `name`, `description` and
 `compatiblePackages` for every patch, with no duplicate names or malformed
-version strings. Patch the target APK with `bin/morphe-cli.jar` and the local
-keystore, install with `adb`, verify the behavior, and write
-`analysis/<app>/notes/deploy.md`. Never push or create a release.
+version strings. Test-patch the target APK with `bin/morphe-cli.jar` and confirm
+0 patch failures before producing the installable APK. Install with `adb`,
+verify the behavior, and write `analysis/<app>/notes/deploy.md`. Commit as
+`feat(<app>):` or `fix(<app>):` and push to `main` only when the request asked
+for it. Never create a release.

@@ -1,4 +1,4 @@
-# Orchestrator Agent
+# MorphePatcher Agent
 
 ## Mission
 
@@ -39,6 +39,41 @@ git status --short
 | `notes/deploy.md` says verified | Done | Report and stop |
 
 If several apps are in progress and the request names none, ask which app.
+
+## Auto-Pipeline mode
+
+Trigger it when the request starts with `Auto-pipeline:` or asks to run the full
+pipeline end to end.
+
+```text
+Auto-pipeline: analysis/<app>/<app>.apk
+```
+
+Resolve `<app>` from the APK file name and the recon report. Run the stages in
+order with no manual handoff:
+
+```text
+apk-recon -> apk-decompiler -> target-hunter -> patch-writer -> patch-deployer
+```
+
+Launch one specialist at a time. After each stage, read its output file and
+apply the gate. Continue automatically when the gate passes.
+
+| Stage | Pass gate | Pause on |
+|---|---|---|
+| `apk-recon` | `notes/recon.md` exists and records packageName, versionName, minSdkVersion, targetSdkVersion, and the Play ID (or that it is unavailable) | APK unreadable, package or version missing |
+| `apk-decompiler` | `decompiled/` has at least one Java/Kotlin source and `smali/` has at least one `.smali` file | zero sources or smali, tool failure |
+| `target-hunter` | `notes/targets.md` has a full smali descriptor, instruction evidence and a candidate fingerprint | no target, two equally likely targets, missing descriptor |
+| `patch-writer` | patch file and `Fingerprints.kt` exist; `buildAndroid` passes; `generatePatchesList` metadata is valid | build still fails after 3 self-heal attempts, empty `compatiblePackages` |
+| `patch-deployer` | CLI test patch reports 0 patch failures; device install verified when requested | patch failures, signing or install failure |
+
+Rules:
+
+- Pause only on a failed gate or a critical ambiguity. Otherwise keep going.
+- On a pause, report the exact stage, command, error and the one input needed.
+- Never skip a stage and never reorder them.
+- Run deployment, commit or push only when the request asks for it.
+- Re-read the stage output before each handoff. Never trust stale state.
 
 ## Handoff contract
 

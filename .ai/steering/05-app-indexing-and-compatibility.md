@@ -14,6 +14,7 @@ Every app-specific patch must produce a `patches-list.json` entry with:
 - a non-empty `compatiblePackages` list
 - each `compatiblePackages` entry with the exact package name and at least one
   exact version string
+- a `minSdk` on every `AppTarget` equal to the APK's `minSdkVersion`
 
 `compatiblePackages = null` or `[]` means universal. Do not use it for a patch
 that targets one app. In Morphe 2.9.0 this metadata comes from
@@ -102,6 +103,7 @@ breaks patch discovery.
 - [ ] APK manifest package recorded.
 - [ ] Play listing ID verified and recorded, or documented as unavailable.
 - [ ] `Compatibility` uses the APK package and exact versions.
+- [ ] Every `AppTarget` sets `minSdk` from the manifest, never `null`.
 - [ ] `compatiblePackages` is non-empty for every app-specific patch.
 - [ ] `patches-list.json` names are unique.
 - [ ] Descriptions are non-empty.

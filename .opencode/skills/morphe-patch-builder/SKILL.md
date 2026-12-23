@@ -82,13 +82,16 @@ val COMPATIBILITY_MY_APP = Compatibility(
     apkFileType = ApkFileType.APK,          // Must match APKMirror/UpToDown.
     appIconColor = 0xFF0045,                // App icon background/primary color.
     targets = listOf(
-        AppTarget(version = "1.2.3"),       // Version used while developing.
-        AppTarget(version = null, isExperimental = true),
+        AppTarget(version = "1.2.3", minSdk = 26), // Version used while developing.
+        AppTarget(version = null, minSdk = 26, isExperimental = true),
     ),
 )
 ```
 
 - Always include the exact version you developed against.
+- Always set `minSdk` on every `AppTarget` from the APK's `minSdkVersion`, for
+  example `AppTarget(version = "1.2.3", minSdk = 26)`. Never leave it `null` or
+  omitted; `--validate` reports it as an error.
 - `version = null` means latest and future versions.
 - Add `versionCodes = mapOf(SupportedAbi.ARM64_V8A to 123)` only when several
   releases share a version name but only one works.
@@ -301,6 +304,8 @@ public class AdsPatch {
   every fingerprint to match one method, checks `minSdk`, and logs slow work.
 - If a fingerprint does not match, re-check the target report. Do not weaken
   the fingerprint with obfuscated names.
+- If the build fails, read the compiler error, fix the source and rerun. Limit:
+  3 attempts. Never disable AnimalSniffer or weaken a fingerprint to pass.
 - If `checkAndroidApi` fails, replace the unavailable API or move the logic into
   the extension. Do not disable AnimalSniffer.
 

@@ -46,7 +46,7 @@ recon -> decompile -> hunt targets -> write patch -> build + deploy
 
 | Stage | Agent | Output |
 |---|---|---|
-| Route | `orchestrator` | Next-stage handoff |
+| Route | `MorphePatcher` | Next-stage handoff |
 | Recon | `apk-recon` | `analysis/<app>/notes/recon.md` |
 | Decompile | `apk-decompiler` | `analysis/<app>/decompiled/`, `analysis/<app>/smali/` |
 | Hunt | `target-hunter` | `analysis/<app>/notes/targets.md` |
@@ -60,7 +60,31 @@ Rules:
 - Claude Code and Gemini CLI enter through `CLAUDE.md` and `GEMINI.md`.
 - Check `analysis/<app>/` state before routing. Never guess the stage.
 - Never write secrets, APKs, decompiled code or build output into git.
-- The orchestrator routes. Specialists do the work.
+- MorphePatcher routes. Specialists do the work.
+
+### Auto-Pipeline
+
+A request that starts with `Auto-pipeline:` (or asks for the full pipeline) runs
+every stage in order without manual handoffs:
+
+```text
+apk-recon -> apk-decompiler -> target-hunter -> patch-writer -> patch-deployer
+```
+
+MorphePatcher continues when a stage gate passes and pauses only on a failed
+gate or a critical ambiguity:
+
+| Stage | Gate |
+|---|---|
+| `apk-recon` | `recon.md` has packageName, versionName, minSdkVersion, targetSdkVersion and the Play ID (or why it is unavailable) |
+| `apk-decompiler` | `decompiled/` and `smali/` are both non-empty |
+| `target-hunter` | `targets.md` has a full smali descriptor, instruction evidence and a candidate fingerprint |
+| `patch-writer` | Patch compiles, `buildAndroid` passes, `generatePatchesList` metadata is valid |
+| `patch-deployer` | CLI test patch reports 0 failures; device install verified when requested |
+
+On a pause, report the exact stage, command, error and the one input needed.
+Deployment, commit and push happen only when the request asks for them. Details
+are in `.ai/agents/MorphePatcher.md`.
 
 ## Mandatory skills
 
@@ -218,6 +242,10 @@ These come from `README.md` and `.releaserc`:
   - `feat: ...` - added a new feature.
   - `fix: ...` - some problem now fixed.
   - `chore: ...` - random change you do not want in the user-facing changelog.
+- Patch commits add an app scope: `feat(<app>): ...` or `fix(<app>): ...`.
+- Before pushing, run the safety gate: no `analysis/`, `workspace/`, `bin/`,
+  `.env` or `*.apk` staged or tracked, no generated file staged, and the commit
+  message is valid. Push only to `main`, and only when the task asked for it.
 - `feat:` and `fix:` create a new release automatically; `chore:` does not.
 - `perf:` creates a patch release. `bump:` creates a patch release.
   `build(Needs bump):` creates a patch release.

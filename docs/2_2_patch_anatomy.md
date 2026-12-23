@@ -270,6 +270,8 @@ The same order is followed for multiple patches depending on the patch.
   - The package used for matching is the one in the APK manifest. A Google Play listing can use a
     different ID (for example `com.hamropatro` in the APK versus `com.hamropatro.android` on Play).
     Verify both and keep the Play ID in your recon notes.
+  - In this workspace, always set `minSdk` on every `AppTarget` to the APK's `minSdkVersion`.
+    A missing value is treated as null and can mismatch the APK during validation.
 - A patch can raise a `PatchException` at any time of execution to indicate that the patch failed to execute.
 
 ## ⏭️ What's next

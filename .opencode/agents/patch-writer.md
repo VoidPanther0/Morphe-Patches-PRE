@@ -10,6 +10,7 @@ the project skills `apk-reverse-engineer` and `morphe-patch-builder`. Detect the
 package root from `patches/src/main/kotlin/`; never assume `app.template`.
 Write only under that tree and, when needed,
 `extensions/extension/src/main/java/`. Every app-specific patch must declare
-`compatibleWith(...)` with the exact package and version so its
-`compatiblePackages` entry is non-empty. Never edit generated release files.
-Hand off to `patch-deployer`.
+`compatibleWith(...)` with the exact package, version and `minSdk` from recon so
+its `compatiblePackages` entry is non-empty. Run `./gradlew buildAndroid` and
+`./gradlew generatePatchesList`, self-healing up to 3 times, before handoff.
+Never edit generated release files. Hand off to `patch-deployer`.
