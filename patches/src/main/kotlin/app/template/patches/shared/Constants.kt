@@ -6,6 +6,20 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
+    val COMPATIBILITY_ESEWA = Compatibility(
+        name = "eSewa",
+        packageName = "com.f1soft.esewa",
+        // Distributed as an XAPK on APKPure (base + arm64 + xxhdpi splits).
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x23A86B,
+        targets = listOf(
+            AppTarget(
+                version = "4.9.1.5",
+                minSdk = 32
+            )
+        )
+    )
+
     val COMPATIBILITY_EXAMPLE = Compatibility(
         name = "XYZ app", // App name as it appears in the Android launcher.
         packageName = "com.example.app",
