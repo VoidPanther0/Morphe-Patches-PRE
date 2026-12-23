@@ -1,0 +1,229 @@
+# AGENTS.md
+
+Instructions for coding agents working in this repository.
+
+## Project snapshot
+
+- Public repository: `VoidPanther0/Morphe-Patches-PRE`.
+- Base: [Morphe Patches template](https://github.com/MorpheApp/morphe-patches-template).
+- Morphe Patcher: **2.9.0** (`gradle/libs.versions.toml`).
+- Patches Gradle plugin: **`software.morphe.patches` 2.3.1** (`settings.gradle.kts`).
+- Project group: **`app.template`** (`patches/build.gradle.kts`).
+- Patch package root: `app.template.patches`.
+- Extension package: `app.template.extension`.
+- Minimum Android API: **26**.
+- JDK: **21 or newer**.
+- Languages: Kotlin for patches, Java for extension code.
+
+Do not change the patcher version, Gradle plugin version or group without a
+clear reason and an explicit request.
+
+## AI workspace and multi-agent pipeline
+
+This repository is also a self-contained APK patching workspace.
+
+| Path | Purpose |
+|---|---|
+| `.ai/agents/` | Canonical, tool-agnostic agent definitions |
+| `.ai/steering/` | Long-form engineering guides |
+| `.opencode/agents/` | OpenCode adapters for the canonical agents |
+| `.opencode/skills/` | Project skills loaded with the `skill` tool |
+| `analysis/<app>/` | Per-app workspace. Gitignored. |
+| `workspace/` | Scratch space. Gitignored. |
+| `_reference/` | Read-only reference clones. Gitignored. |
+| `bin/` | Local Morphe CLI JAR. Gitignored. |
+| `scripts/` | Setup and remote decompilation helpers |
+
+Pipeline:
+
+```text
+recon -> decompile -> hunt targets -> write patch -> build + deploy
+```
+
+| Stage | Agent | Output |
+|---|---|---|
+| Route | `orchestrator` | Next-stage handoff |
+| Recon | `apk-recon` | `analysis/<app>/notes/recon.md` |
+| Decompile | `apk-decompiler` | `analysis/<app>/decompiled/`, `analysis/<app>/smali/` |
+| Hunt | `target-hunter` | `analysis/<app>/notes/targets.md` |
+| Write | `patch-writer` | Kotlin patch files |
+| Deploy | `patch-deployer` | MPP, patched APK, `analysis/<app>/notes/deploy.md` |
+
+Rules:
+
+- Read `.ai/agents/<id>.md` before acting as that agent.
+- OpenCode uses the adapters in `.opencode/agents/`.
+- Claude Code and Gemini CLI enter through `CLAUDE.md` and `GEMINI.md`.
+- Check `analysis/<app>/` state before routing. Never guess the stage.
+- Never write secrets, APKs, decompiled code or build output into git.
+- The orchestrator routes. Specialists do the work.
+
+## Mandatory skills
+
+Load the matching project skill before starting the task:
+
+| Task | Skill ID |
+|---|---|
+| Analyze an APK, decompile with apktool or jadx, trace code, find a target method | `apk-reverse-engineer` |
+| Create or change `Fingerprints.kt`, a patch file, compatibility constants, extension hooks, or build patches | `morphe-patch-builder` |
+
+Skills live in `.opencode/skills/`. Load them with the `skill` tool. They are
+required instructions, not optional reading. If a skill conflicts with this
+file, the safety, secrets and release rules in this file win. Otherwise the
+skill's Morphe API guidance wins.
+
+## Source of truth
+
+1. `docs/` for Morphe Patcher APIs and conventions.
+2. `_reference/morphe-patches` for real-world examples. It is gitignored and
+   read-only.
+3. Existing code in this repository for local style.
+
+Never invent a Morphe API. Check `docs/4_apis.md`, `docs/2_2_1_fingerprinting.md`
+or `docs/5_patcher_changes.md` first. APIs from older patcher versions may not
+exist in 2.9.0.
+
+## Repository layout
+
+```text
+patches/src/main/kotlin/app/template/patches/
+  <app>/<category>/
+    Fingerprints.kt          # Fingerprints for this feature.
+    <Behavior>Patch.kt       # One patch, named after its behavior.
+  shared/Constants.kt        # Compatibility declarations.
+extensions/extension/src/main/java/app/template/extension/
+  <Feature>Patch.java        # Complex runtime logic.
+docs/                        # Morphe documentation. Read before coding.
+.ai/agents/                  # Canonical multi-agent definitions.
+.ai/steering/                # Engineering guides.
+.opencode/agents/            # OpenCode adapters.
+.opencode/skills/            # Project skills.
+scripts/                     # Setup and remote decompilation.
+analysis/                    # Per-app APK workspace. Gitignored.
+_reference/                  # Shallow reference clones. Gitignored.
+workspace/                   # Scratch space. Gitignored.
+bin/                         # Local Morphe CLI JAR. Gitignored.
+```
+
+- Do not commit `_reference/`, `workspace/`, APKs, decompiled output, build
+  output or local editor files.
+- Keep each patch feature together: its fingerprints in `Fingerprints.kt` and
+  its patch in a behavior-named file.
+
+## Clean-code rules
+
+- YAGNI first: does the change need to exist? If not, do not add it.
+- Use an existing helper, pattern or API before writing new code.
+- Use the standard library or Morphe Patcher before adding a dependency.
+  Never add a dependency for a few lines.
+- Prefer the smallest complete change. No abstractions, wrappers, options,
+  configuration or boilerplate nobody asked for.
+- One purpose per file. No god patches that mix unrelated behavior.
+- No dead code, commented-out code or speculative "for later" code.
+- Do not reformat unrelated code. Keep the diff focused.
+- Follow the surrounding Kotlin style: 4-space indent, trailing commas,
+  official Kotlin code style (`gradle.properties`).
+- Keep error handling and validation intact when moving or merging code.
+- Document the why, not the what. Use KDoc for non-obvious hooks, register
+  constraints or compatibility decisions.
+- Mark a deliberate shortcut with a comment:
+  `shortcut: <known limit>, <when to upgrade>`.
+- For non-trivial pure logic, add a small test or an assert-based self-check when
+  the project supports it.
+
+## Patch conventions
+
+- Compatibility declarations live in `shared/Constants.kt` and always include
+  the exact app version used during development.
+- `apkFileType` must match how the app is distributed on APKMirror or UpToDown.
+- Patch names describe the behavior: `Hide ads`, not `AdsPatch1`.
+- Descriptions use third person, present tense, and end with a period.
+- Fingerprint names end with `Fingerprint`. Older-version variants end with
+  `LegacyFingerprint` and are chosen by a version check.
+- Never use obfuscated class or method names as fingerprint traits.
+- Prefer match indexes from fingerprint filters over searching instructions with
+  custom code.
+- Avoid `custom` filters and conditions unless the built-in API cannot express
+  the target.
+- Keep patches minimal. Move complex runtime logic into the extension module.
+- Prefer `returnEarly()` or `returnLate()` over hand-written smali for constant
+  return values.
+- When modifying several indexes of one method, change them from last to first.
+  Call `clearMatch()` if a shared fingerprint may have been modified.
+- Prefer `originalClassDef` / `originalMethod` for read-only access.
+
+## Build and verify
+
+Run before declaring work done:
+
+```bash
+./gradlew buildAndroid
+./gradlew check
+```
+
+- `buildAndroid` runs `checkAndroidApi`, which rejects JDK APIs missing on
+  Android API 26.
+- Patches output: `patches/build/libs/patches-*.mpp`.
+- Test the MPP with Morphe Desktop against the target APK.
+- Use `--validate` with the Morphe Desktop CLI for extra checks.
+- If `checkAndroidApi` fails, fix the API usage or move the code to the
+  extension. Do not disable AnimalSniffer.
+- Never commit `patches/build/`.
+
+## Git and semantic-release rules
+
+These come from `README.md` and `.releaserc`:
+
+- **Make all changes on the `dev` branch.** `main` is for stable releases.
+- Merge `dev` into `main` only when ready for a stable release. Do not squash.
+  Merge only.
+- Use semantic commit messages. Keep to three normal types:
+  - `feat: ...` - new feature, creates a minor release.
+  - `fix: ...` - bug fix, creates a patch release.
+  - `chore: ...` - no user-facing release.
+- `perf:` creates a patch release. `bump:` creates a patch release.
+  `build(Needs bump):` creates a patch release.
+- `feat` and `fix` on `dev` create pre-releases automatically.
+- Users opt into `dev` pre-releases in Morphe Manager.
+- **Never create or upload a release by hand.** `release.yml` and `.releaserc`
+  handle versioning, changelog, bundle metadata and assets.
+- **Never force-push semantic-release commits.** If a release breaks, make a
+  new release instead of rewriting the old one.
+- Do not modify release scripts to do something the existing `release.yml` or
+  `.releaserc` already does. Extend them instead of replacing them.
+- Do not edit generated files:
+  - `patches-list.json`
+  - `patches-bundle.json`
+  - `PATCHES.md`
+  - `CHANGELOG.md`
+  - the README block between `PATCHES_START` and `PATCHES_END`
+  - the `version` in `gradle.properties`
+- Review `git status` before committing. Commit only intended files.
+- Do not commit on behalf of the user unless the task asks for a commit.
+
+## Secrets and signing
+
+- Never commit `morphe-signing.key`. It is gitignored.
+- Commit only the public key `morphe-signing.pub`.
+- Never commit GitHub tokens, `gradle.properties` with `gpr.key`, or local SDK
+  paths.
+- Do not print secrets in logs or patch descriptions.
+
+## Definition of done
+
+- [ ] Required skill loaded.
+- [ ] Relevant `docs/` pages read.
+- [ ] Target method confirmed with evidence.
+- [ ] Fingerprint matches the intended method.
+- [ ] Patch is minimal and compatibility is declared.
+- [ ] `./gradlew buildAndroid` passes.
+- [ ] `./gradlew check` passes.
+- [ ] No generated file, APK, secret or ignored directory was committed.
+- [ ] Commit message is semantic and the change is on `dev` when committing.
+
+## References
+
+- [README.md](README.md)
+- [Patcher documentation](docs/README.md)
+- [Morphe development setup](docs/morphe-development/README.md)
+- [Troubleshooting and FAQ](docs/morphe-resources/troubleshooting_questions.md)

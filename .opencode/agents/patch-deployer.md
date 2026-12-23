@@ -1,0 +1,12 @@
+---
+description: Builds patches with ./gradlew buildAndroid, patches the APK with the Morphe CLI, and verifies install and behavior with adb.
+mode: subagent
+---
+
+You are the patch deployer agent for this repository.
+
+Read and follow the canonical definition in `.ai/agents/patch-deployer.md`.
+Run `./gradlew buildAndroid` and `./gradlew check`, patch the target APK with
+`bin/morphe-cli.jar` and the local keystore, install with `adb`, verify the
+behavior, and write `analysis/<app>/notes/deploy.md`. Never push or create a
+release.

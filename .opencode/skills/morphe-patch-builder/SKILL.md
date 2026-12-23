@@ -1,0 +1,357 @@
+---
+name: Morphe Patch Builder
+description: Use when creating or changing Morphe patches in this repository: Fingerprints.kt, patch files, compatibility constants, extension hooks, or verifying with ./gradlew buildAndroid.
+---
+
+# Morphe Patch Builder
+
+Build patches against **Morphe Patcher 2.9.0** (`gradle/libs.versions.toml`) with
+the **`software.morphe.patches` Gradle plugin 2.3.1** (`settings.gradle.kts`).
+
+Project facts:
+
+- Group: `app.template` (`patches/build.gradle.kts`).
+- Patch packages: `app.template.patches.<app>.<category>`.
+- Extension package: `app.template.extension`.
+- Minimum Android API: 26.
+- Patches file output: `patches/build/libs/patches-*.mpp`.
+
+Read these local docs before changing patch API usage:
+
+- `docs/README.md` - index.
+- `docs/2_patches_intro.md` - patch fundamentals.
+- `docs/2_2_patch_anatomy.md` - patch API, options, extensions, finalization.
+- `docs/2_2_1_fingerprinting.md` - fingerprints and instruction matching.
+- `docs/3_structure_and_conventions.md` - file structure and conventions.
+- `docs/4_apis.md` - advanced APIs.
+- `docs/5_patcher_changes.md` - behavior that differs by patcher version.
+
+Use `_reference/morphe-patches` for real examples, but adapt them to this repo's
+package, compatibility constants and style.
+
+## Project structure
+
+```text
+patches/src/main/kotlin/app/template/patches/
+  <app>/<category>/
+    Fingerprints.kt
+    <Behavior>Patch.kt
+  shared/
+    Constants.kt
+extensions/extension/src/main/java/app/template/extension/
+  <Feature>Patch.java
+```
+
+- One feature per patch file. Name it after the behavior, such as
+  `HideAdsPatch.kt`. Do not create a generic `Patch.kt`.
+- Keep fingerprints of a feature in its `Fingerprints.kt`.
+- Keep app compatibility in `shared/Constants.kt`.
+- Put complex Java logic in the extension module, not in smali.
+
+## Workflow
+
+### 1. Establish the target
+
+Use the `apk-reverse-engineer` skill first. You need the app package, exact
+version, target smali descriptor, matched instructions and candidate
+fingerprint evidence.
+
+### 2. Declare compatibility
+
+In `shared/Constants.kt`:
+
+```kt
+val COMPATIBILITY_MY_APP = Compatibility(
+    name = "My App",                       // Launcher name.
+    packageName = "com.example.app",
+    apkFileType = ApkFileType.APK,          // Must match APKMirror/UpToDown.
+    appIconColor = 0xFF0045,                // App icon background/primary color.
+    targets = listOf(
+        AppTarget(version = "1.2.3"),       // Version used while developing.
+        AppTarget(version = null, isExperimental = true),
+    ),
+)
+```
+
+- Always include the exact version you developed against.
+- `version = null` means latest and future versions.
+- Add `versionCodes = mapOf(SupportedAbi.ARM64_V8A to 123)` only when several
+  releases share a version name but only one works.
+- Add `minSdk` only when the APK or patch needs more than the default.
+- Declare one `Compatibility` per form factor if a package ships phone and TV
+  or Wear builds.
+
+### 3. Create `Fingerprints.kt`
+
+```kt
+package app.template.patches.myapp.mycategory
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
+import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.Opcode
+
+object ShowAdsFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("L"),
+    filters = listOf(
+        string("showBannerAds"),
+        methodCall(definingClass = "Ljava/lang/String;", name = "equals"),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+    ),
+)
+```
+
+Fingerprint rules from the docs:
+
+- Names end with `Fingerprint`, such as `ShowAdsFingerprint`. Use a `Legacy`
+  suffix for an older app version's variant and choose it with a version check.
+- Never use obfuscated class or method names. They change between releases.
+- `definingClass`, `returnType`, `parameters`, `superclass` and `interfaces`
+  follow `StringComparisonType` rules. An obfuscated object type is `"L"`, a
+  package prefix is `"Lcom/some/app/"`, and a full class ends with `;`.
+- Use `definingClass = "this"` in `methodCall` and `fieldAccess` when the
+  instruction refers to the fingerprinted method's own class.
+- Use `accessFlags` only when every flag is stable. Prefer `isStatic = true` or
+  `isStatic = false` when only staticness matters. Never declare both.
+- Match constructors with `name = "<init>"` and static initializers with
+  `name = "<clinit>"`.
+- Prefer `filters = listOf(string("..."))` over `strings = listOf("...")` when
+  order matters. `strings` matches in any order and raw strings are exact.
+- Available filters include `opcode`, `string`, `methodCall`, `fieldAccess`,
+  `literal`, `resourceLiteral`, `newInstance`, `checkCast`, `instanceOf` and
+  `anyInstruction`.
+- Locations include `MatchAfterAnywhere` (default), `MatchAfterImmediately`,
+  `MatchAfterWithin(n)`, `MatchFirst`, `MatchAfterLast` and the
+  `MatchBefore*` variants.
+- Use `classFingerprint = OtherFingerprint` to scope matching to a class found
+  by another fingerprint.
+- Use a lambda to reference another fingerprint's match, such as
+  `methodCall(reference = { OtherFingerprint.originalMethod })`.
+- Avoid `custom` conditions unless the built-in filters cannot express the
+  target. They are checked for every otherwise matching method and are slower.
+
+### 4. Create the patch file
+
+```kt
+package app.template.patches.myapp.mycategory
+
+import app.morphe.patcher.patch.patch
+import app.template.patches.shared.Constants.COMPATIBILITY_MY_APP
+
+@Suppress("unused")
+val hideAdsPatch = patch(
+    name = "Hide ads",
+    description = "Hides ads in the app.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_MY_APP)
+
+    dependsOn(internalPatch)
+
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        ShowAdsFingerprint.method.returnEarly(false)
+    }
+}
+```
+
+Patch rules:
+
+- Name the patch after what it does, such as `Hide ads`.
+- Write the description in third person, present tense, and end with a period.
+  Omit it only when the name already says everything.
+- Use `compatibleWith(...)` for every app the patch supports.
+- Use `dependsOn(...)` for shared setup and `finalize { ... }` for cleanup that
+  must run in reverse execution order.
+- Use `default = true` only for patches users normally want.
+- Declare options with `stringOption`, `option<T>`, and similar APIs. Keep them
+  only when a user really needs a choice.
+- Prefer `returnEarly(value)` when original code must not run. Prefer
+  `returnLate(value)` when side effects must still happen.
+
+### 5. Add bytecode hooks
+
+Read the fingerprint match first:
+
+```kt
+execute {
+    ShowAdsFingerprint.let { fingerprint ->
+        val match = fingerprint.instructionMatches[1]
+        val method = fingerprint.method
+        val index = match.index
+        val register = match.getInstruction<OneRegisterInstruction>().registerA
+
+        method.addInstructions(
+            index + 1,
+            """
+                const/4 t0, 0x0
+                invoke-static { t0 }, Lapp/template/extension/AdsPatch;->shouldShowAds(Z)Z
+                move-result t0
+            """,
+        )
+    }
+}
+```
+
+Hook rules:
+
+- `instructionMatches[i]` belongs to the filter at position `i`.
+  It exposes `index`, `instruction`, `getInstruction<T>()`, `methodReference`,
+  `fieldReference`, `getMethodCalled()` and `getFieldAccessed()`.
+- Make multiple changes from the last match index to the first. Adding or
+  removing instructions invalidates later indexes.
+- If a shared fingerprint was modified by another patch, call `clearMatch()`
+  before reading its indexes again.
+- Prefer `originalClassDef` and `originalMethod` for read-only access. Use
+  `classDef` and `method` only when modifying.
+- `addInstructions()` and `replaceInstructions()` accept temporary registers
+  `t0`, `t1`, ... They are replaced with free registers and never collide with
+  the original code. `addInstruction()` and `replaceInstruction()` do not
+  accept temporary registers.
+- Use `ExternalLabel("name", target)` when added smali jumps to existing code.
+- Use `addInstructionsAtControlFlowLabel(index, smali)` when the new code must
+  run when an existing branch targets that index. Plain `addInstructions()`
+  places the code after the label, so the branch skips it.
+- Use `addMethod()` to add a complete smali method and `addPatchInterface()` to
+  implement an extension interface in an obfuscated app class.
+- Use `registersUsed` for invoke instructions that may be compiled in 4-bit or
+  range form.
+- Prefer temporary registers over `findFreeRegister` and
+  `getFreeRegisterProvider`. Use `cloneParameters()` or `addFreeRegisters(Int)`
+  only when the method has no free registers left.
+- For resources, prefer `resourceXml(path)` over `document(path)`.
+  Call `decode(...)` before listing or walking a resource directory.
+- Add `validate`-guarded checks for development-only assertions.
+
+### 6. Extension code
+
+Put Java helpers in `extensions/extension/src/main/java/app/template/extension/`
+and reference them from a patch with `extendWith("extensions/extension.mpe")`.
+
+```java
+package app.template.extension;
+
+public class AdsPatch {
+    public static boolean shouldShowAds(boolean original) {
+        return false;
+    }
+}
+```
+
+- Extension code is merged into the patched app before the patch runs.
+- Call it from smali with the full descriptor:
+  `Lapp/template/extension/AdsPatch;->shouldShowAds(Z)Z`.
+- Keep the patch small. Move branching, state and multi-class logic here.
+- Do not use extension code for a constant that `returnEarly()` already handles.
+
+### 7. Verify
+
+```bash
+./gradlew buildAndroid
+./gradlew check
+```
+
+- `buildAndroid` also runs `checkAndroidApi`, which rejects JDK APIs that do
+  not exist on Android API 26.
+- Output: `patches/build/libs/patches-*.mpp`.
+- Apply the MPP with Morphe Desktop to a real target APK.
+- Use `--validate` with the Morphe Desktop CLI for extra checks. It requires
+  every fingerprint to match one method, checks `minSdk`, and logs slow work.
+- If a fingerprint does not match, re-check the target report. Do not weaken
+  the fingerprint with obfuscated names.
+- If `checkAndroidApi` fails, replace the unavailable API or move the logic into
+  the extension. Do not disable AnimalSniffer.
+
+## Morphe Patcher 2.9.0 field notes
+
+These are the 2.9.0 behaviors that change how patch code is written. Re-check
+`docs/5_patcher_changes.md` before using an older example.
+
+- **Unified patch API.** Use `patch { }` from `app.morphe.patcher.patch`.
+  `bytecodePatch`, `resourcePatch` and `rawResourcePatch` are legacy. New code
+  must not use them.
+- **Global functions.** `classDefBy`, `mutableClassDefBy`, `resourceFile`,
+  `document`, `decode`, `validate` and friends are called directly while an APK
+  is being patched. Do not thread a `BytecodePatchContext` or
+  `ResourcePatchContext` through new helpers.
+- **Temporary registers.** `addInstructions()` and `replaceInstructions()`
+  accept `t0`, `t1`, ... The patcher chooses free registers and can add
+  registers without moving fingerprint indexes. Prefer this over manual
+  `findFreeRegister` work.
+- **Any register in any instruction.** The patcher converts `const/4` to
+  `const/16`, a call to a range call, or copies to a free register when needed.
+  Do not hand-write those workarounds.
+- **External labels.** `addInstructions(index, smali, ExternalLabel(...))` is
+  the 2.9.0 form. `addInstructionsWithLabels()` is deprecated.
+- **`addMethod()` and `addPatchInterface()`.** Use them instead of constructing
+  `ImmutableMethod`, calling `toMutable()` and adding it by hand.
+- **`matchAllMethodIndicesForEach()` and `replaceStrings()`.** Use them for
+  every matching instruction or a bulk string replacement instead of a manual
+  class walk.
+- **`resourceXml()`.** Prefer it over `document()` for compiled XML. It edits
+  the resource table directly and is much faster.
+- **`validate`.** It is true under `--validate`. Use it for development-only
+  assertions, including resource existence and `minSdk` checks. Do not make
+  normal patching depend on it.
+
+## Resilient fingerprint checklist
+
+- [ ] Anchored on behavior: unique strings, stable library calls, field types,
+      interfaces or resource ids.
+- [ ] No obfuscated class or method names.
+- [ ] Return type and parameter list match the target descriptor.
+- [ ] `isStatic` used instead of exact `accessFlags` when only staticness matters.
+- [ ] Filters in instruction order, with `MatchAfterImmediately()` or
+      `MatchAfterWithin(n)` only where the distance is real.
+      `MatchBefore*` used when the unique anchor comes later.
+- [ ] `classFingerprint` used when a second fingerprint should stay in one class.
+- [ ] Lambda references used when a filter depends on another fingerprint.
+- [ ] `matchSingle()` used while developing when uniqueness matters.
+- [ ] A `LegacyFingerprint` exists for older supported app versions when needed.
+- [ ] The fingerprint still matches after the app version changes, or the
+      compatibility target was narrowed.
+
+## Build failure matrix
+
+| Error | Likely cause | Fix |
+|---|---|---|
+| Fingerprint does not match | Wrong descriptor, filter order, split DEX, app version | Re-check smali evidence; try `matchOrNull()`; verify against the exact APK |
+| More than one method matched | Fingerprint too loose | Add a stable filter or use `matchSingle()` to surface it |
+| `checkAndroidApi` failure | JDK API missing on Android 26 | Replace API or move logic to the extension |
+| Unresolved reference `patch` | Wrong import or old API | Import `app.morphe.patcher.patch.patch` |
+| Unresolved reference `returnEarly` | Missing util import | Import `app.morphe.patcher.util.returnEarly` |
+| Register error in injected smali | Manual register, wrong index | Use `t0`, `t1`, ... and re-read indexes |
+| Index points at the wrong instruction | Method changed after an earlier hook | Hook from last index to first, or `clearMatch()` |
+| Extension class not found | Extension not merged or wrong descriptor | Check `extendWith(...)` and the full `L...;` descriptor |
+| Build passes, app crashes | Hook clobbers state or returns from a method with side effects | Inspect logcat; try `returnLate` or a narrower hook |
+
+## Do not
+
+- Do not edit generated files: `patches-list.json`, `patches-bundle.json`,
+  `PATCHES.md`, `CHANGELOG.md`, the generated README block, or
+  `gradle.properties` version.
+- Do not create releases by hand. `release.yml` and `.releaserc` handle them.
+- Do not force-push semantic-release commits.
+- Do not add a dependency for something the standard library or Morphe Patcher
+  already provides.
+- Do not add abstractions, options or wrappers nobody asked for.
+- Do not write whole methods in a patch when an extension is the documented place.
+- Do not overload a fingerprint with information likely to change.
+- Do not commit `morphe-signing.key`, tokens, APKs, `workspace/` or `_reference/`.
+
+## Definition of done
+
+- [ ] Target evidence exists and the fingerprint matches the intended method.
+- [ ] Compatibility constant has the exact tested version.
+- [ ] `Fingerprints.kt` and the behavior-named patch file are focused.
+- [ ] Hooks use match indexes, temporary registers and the documented APIs.
+- [ ] Extension code used for anything beyond a simple constant override.
+- [ ] `./gradlew buildAndroid` passes.
+- [ ] `./gradlew check` passes.
+- [ ] The MPP was applied to the target app.
+- [ ] No generated file was edited.
+- [ ] Commit messages are semantic (`feat:`, `fix:`, `chore:`).

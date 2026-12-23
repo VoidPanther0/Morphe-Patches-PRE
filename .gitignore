@@ -2,6 +2,19 @@
 # Private key that signs the patches file
 morphe-signing.key
 
+# AI workspace, local tooling and scratch output
+.env
+bin/
+analysis/
+_reference/
+workspace/
+*.keystore
+
+# APKs and binaries are never committed. The Gradle wrapper jar is the only
+# intentional exception, declared later in this file.
+*.apk
+*.jar
+
 ### Java template
 # Compiled class file
 *.class
