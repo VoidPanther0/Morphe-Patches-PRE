@@ -220,6 +220,10 @@ These come from `README.md` and `.releaserc`:
   - `CHANGELOG.md`
   - the README block between `PATCHES_START` and `PATCHES_END`
   - the `version` in `gradle.properties`
+- Generated files (`CHANGELOG.md`, `patches-list.json`, `patches-bundle.json`,
+  `PATCHES.md`, the README block) must never keep merge conflict markers. On a
+  conflict, take one side with `git checkout --ours/--theirs <file>` and let the
+  next release regenerate them. Never hand-merge generated files.
 - Review `git status` before committing. Commit only intended files.
 - Do not commit on behalf of the user unless the task asks for a commit.
 
