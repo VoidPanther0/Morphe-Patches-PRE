@@ -93,6 +93,40 @@ rg -n 'const-string.*showBannerAds' workspace/<app>/smali
 Search behavior strings first, obfuscated names last. Use `-g` to keep searches
 inside Java, Kotlin or smali files.
 
+### Fast smali tracing
+
+Keep context small. Search, then inspect only the matching method.
+
+```bash
+# Method definition
+rg -n -g '*.smali' '^\.method .*shouldShow\(' workspace/<app>/smali
+
+# Callers of one exact overload
+rg -n -g '*.smali' 'Lcom/example/Ads;->shouldShow\(\)Z' workspace/<app>/smali
+
+# Every invoke touching a class
+rg -n -g '*.smali' 'invoke-[a-z/-]+.*Lcom/example/Ads;' workspace/<app>/smali
+
+# String anchor with small context
+rg -n -g '*.smali' -C 3 'const-string.*showBannerAds' workspace/<app>/smali
+```
+
+Build a reusable method index once:
+
+```bash
+rg --no-filename -o -g '*.smali' \
+  'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' workspace/<app>/smali \
+  | sort -u > workspace/<app>/method-index.txt
+
+rg -n 'shouldShow\(' workspace/<app>/method-index.txt
+```
+
+For obfuscated hooks: anchor on a unique string/resource/SDK call, use `rg -l`
+to narrow to files, inspect one method, then follow its descriptor to callers one
+hop at a time. Use `MorpheApp/find-smali-usages-plugin` in Android Studio for
+Find Usages, `Ctrl+B` on a descriptor, Rename and Move. Prefer `rg -l`,
+`--max-count` and `-C 2`/`-C 3`; never paste a whole smali tree into context.
+
 ## Workflow
 
 1. Record app identity.

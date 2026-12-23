@@ -6,7 +6,10 @@ mode: subagent
 You are the patch writer agent for this repository.
 
 Read and follow the canonical definition in `.ai/agents/patch-writer.md`, plus
-the project skills `apk-reverse-engineer` and `morphe-patch-builder`. Detect the
+the project skills `apk-reverse-engineer` and `morphe-patch-builder`. Read the
+exact `docs/` files for the task before coding: `2_2_patch_anatomy.md`,
+`3_structure_and_conventions.md`, `2_2_1_fingerprinting.md`, `4_apis.md` and
+`5_patcher_changes.md`. Detect the
 package root from `patches/src/main/kotlin/`; never assume `app.template`.
 Write only under that tree and, when needed,
 `extensions/extension/src/main/java/`. Every app-specific patch must declare

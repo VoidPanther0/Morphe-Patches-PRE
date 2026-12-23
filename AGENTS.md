@@ -61,6 +61,8 @@ Rules:
 - Check `analysis/<app>/` state before routing. Never guess the stage.
 - Never write secrets, APKs, decompiled code or build output into git.
 - MorphePatcher routes. Specialists do the work.
+- `MorphePatcher` is `mode: primary` (the main selector). The five workers are
+  `mode: subagent` and can be invoked with `@<agent>`.
 
 ### Auto-Pipeline
 
@@ -110,6 +112,44 @@ skill's Morphe API guidance wins.
 Never invent a Morphe API. Check `docs/4_apis.md`, `docs/2_2_1_fingerprinting.md`
 or `docs/5_patcher_changes.md` first. APIs from older patcher versions may not
 exist in 2.9.0.
+
+Before writing patch code, read the exact docs for the task:
+
+- Patch structure and naming: `docs/2_2_patch_anatomy.md`,
+  `docs/3_structure_and_conventions.md`.
+- Fingerprints: `docs/2_2_1_fingerprinting.md`.
+- APIs, `resourceXml`, manifest and ARSCLib edits: `docs/4_apis.md`.
+- Deprecated APIs: `docs/5_patcher_changes.md`.
+
+For the official MorpheApp tooling, also read
+`.ai/steering/06-morphe-ecosystem-tools.md` (patches library, ARSCLib,
+find-smali-usages-plugin, morphe-desktop).
+
+`bytecodePatch`, `resourcePatch` and `rawResourcePatch` are legacy names; new
+code uses `patch { }`. `hexPatch` is not in the 2.9.0 unified API index. Verify
+it in `docs/4_apis.md` and `docs/5_patcher_changes.md` before use, and never
+invent it.
+
+### Documentation index
+
+| File | Open when you need |
+|---|---|
+| `docs/README.md` | Documentation index and reading order |
+| `docs/1_patcher_intro.md` | How Morphe Patcher works |
+| `docs/2_patches_intro.md` | Patch fundamentals |
+| `docs/2_1_setup.md` | Toolchain and development setup |
+| `docs/2_2_patch_anatomy.md` | Patch structure, options, extensions, compatibility |
+| `docs/2_2_1_fingerprinting.md` | Fingerprints, filters, opcodes, strings, method matching |
+| `docs/3_structure_and_conventions.md` | File layout, naming and conventions |
+| `docs/4_apis.md` | Bytecode/resource APIs, registers, `resourceXml`, ARSCLib-backed edits |
+| `docs/5_patcher_changes.md` | Version changes and deprecated APIs |
+| `docs/morphe-development/README.md` | Morphe development docs index |
+| `docs/morphe-development/0_prerequisites.md` | Development requirements |
+| `docs/morphe-development/1_setup.md` | Desktop/CLI setup and terminal patching |
+| `docs/morphe-development/2_signing.md` | Signing patches and keys |
+| `docs/morphe-resources/questions.md` | Moved FAQ pointer |
+| `docs/morphe-resources/troubleshooting.md` | Moved troubleshooting pointer |
+| `docs/morphe-resources/troubleshooting_questions.md` | Troubleshooting and FAQ |
 
 ## Repository layout
 

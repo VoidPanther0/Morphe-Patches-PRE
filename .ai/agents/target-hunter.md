@@ -70,6 +70,54 @@ Shell, file read/write, `rg`, smali inspection, cross-referencing.
 
 7. Write `targets.md`.
 
+## Fast smali tracing
+
+Trace with narrow searches and short snippets. Never dump a whole smali tree into context.
+
+```bash
+# Method definition
+rg -n --glob '*.smali' '^\.method .*bar\(' analysis/<app>/smali
+
+# Callers of an exact descriptor
+rg -n --glob '*.smali' 'Lcom/example/Foo;->bar\(' analysis/<app>/smali
+
+# All invokes that touch a class
+rg -n --glob '*.smali' 'invoke-[a-z/-]+.*Lcom/example/Foo;' analysis/<app>/smali
+
+# String anchor with a small context window
+rg -n --glob '*.smali' -C 3 'const-string.*"unique text"' analysis/<app>/smali
+
+# Field access
+rg -n --glob '*.smali' '(sget|sput|iget|iput)-[a-z]+.*Lcom/example/Foo;->INSTANCE' analysis/<app>/smali
+```
+
+Build a method index once, then query it instead of re-scanning every file:
+
+```bash
+rg --no-filename -o --glob '*.smali' \
+  'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' analysis/<app>/smali \
+  | sort -u > analysis/<app>/notes/method-index.txt
+
+rg -n 'bar\(' analysis/<app>/notes/method-index.txt
+```
+
+For obfuscated hooks:
+
+1. Start from a unique string, resource id, SDK class or error message.
+2. Use `rg -l` to get the few files that match.
+3. Inspect only the matching method with `sed -n '/\.method .*name/,/\.end method/p'`.
+4. Record its full descriptor and find its callers one hop at a time.
+5. Stop when the deciding method is reached; do not walk every caller.
+
+Context budget:
+
+- Prefer `rg -l` and `--max-count` over full output.
+- Use `-C 2` or `-C 3`, not large context windows.
+- Search all `smali_classes*` directories for split APKs.
+- Save indexes and evidence in `analysis/<app>/notes/`, not in the chat.
+- In Android Studio, use `MorpheApp/find-smali-usages-plugin` for Find Usages,
+  `Ctrl+B` on a method descriptor, Rename and Move.
+
 ## Target notes template
 
 ```markdown
@@ -124,4 +172,5 @@ Shell, file read/write, `rg`, smali inspection, cross-referencing.
 - No target without a smali descriptor and instruction evidence.
 - Never use obfuscated names as fingerprint traits.
 - If two methods match equally, document both and say which is safer.
+- Never paste the whole smali tree into context. Use indexes, file lists and short snippets.
 - Do not copy large proprietary source blocks into notes. Short snippets only.

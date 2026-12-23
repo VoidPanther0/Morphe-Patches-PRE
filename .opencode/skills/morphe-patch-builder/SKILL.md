@@ -31,18 +31,114 @@ Throughout this skill, `<root-package>` is the detected root package with dots
 (for example `com.example`) and `<group-path>` is the same package with slashes
 (for example `com/example`). Read them from the tree; never hardcode them.
 
-Read these local docs before changing patch API usage:
+Before writing or changing patch code you MUST read the docs for the task. Do
+not code from memory.
 
-- `docs/README.md` - index.
-- `docs/2_patches_intro.md` - patch fundamentals.
-- `docs/2_2_patch_anatomy.md` - patch API, options, extensions, finalization.
-- `docs/2_2_1_fingerprinting.md` - fingerprints and instruction matching.
-- `docs/3_structure_and_conventions.md` - file structure and conventions.
-- `docs/4_apis.md` - advanced APIs.
-- `docs/5_patcher_changes.md` - behavior that differs by patcher version.
+- Patch structure and naming: `docs/2_2_patch_anatomy.md` and
+  `docs/3_structure_and_conventions.md`.
+- Fingerprints (opcode, string, method, field): `docs/2_2_1_fingerprinting.md`.
+- APIs and resource/manifest edits: `docs/4_apis.md`.
+- Version changes and deprecated APIs: `docs/5_patcher_changes.md`.
+
+Legacy names such as `bytecodePatch`, `resourcePatch` and `rawResourcePatch` are
+documented in `docs/5_patcher_changes.md`; new code uses `patch { }`. `hexPatch`
+is not part of the 2.9.0 unified API index. Check `docs/4_apis.md` and
+`docs/5_patcher_changes.md` before using it; never assume it exists.
+
+## Documentation index
+
+| File | Open when you need |
+|---|---|
+| `docs/README.md` | Documentation index and reading order |
+| `docs/1_patcher_intro.md` | How Morphe Patcher works |
+| `docs/2_patches_intro.md` | Patch fundamentals |
+| `docs/2_1_setup.md` | Toolchain and development setup |
+| `docs/2_2_patch_anatomy.md` | Patch structure, options, extensions, compatibility |
+| `docs/2_2_1_fingerprinting.md` | Fingerprints, filters, opcodes, strings, method matching |
+| `docs/3_structure_and_conventions.md` | File layout, naming and conventions |
+| `docs/4_apis.md` | Bytecode/resource APIs, registers, `resourceXml`, ARSCLib-backed edits |
+| `docs/5_patcher_changes.md` | Version changes and deprecated APIs |
+| `docs/morphe-development/README.md` | Morphe development docs index |
+| `docs/morphe-development/0_prerequisites.md` | Development requirements |
+| `docs/morphe-development/1_setup.md` | Desktop/CLI setup and terminal patching |
+| `docs/morphe-development/2_signing.md` | Signing patches and keys |
+| `docs/morphe-resources/questions.md` | Moved FAQ pointer |
+| `docs/morphe-resources/troubleshooting.md` | Moved troubleshooting pointer |
+| `docs/morphe-resources/troubleshooting_questions.md` | Troubleshooting and FAQ |
 
 Use `_reference/morphe-patches` for real examples, but adapt them to this repo's
 package, compatibility constants and style.
+
+## Morphe shared libraries
+
+Prefer the official MorpheApp libraries over re-implementing common work.
+`MorpheApp/morphe-patches-library` publishes two Maven Central artifacts with
+one shared version:
+
+- `io.github.morpheapp:morphe-patches-library` - patch utilities such as
+  `sharedExtensionPatch`, `resourceMappingPatch` and the instruction helpers in
+  `app.morphe.util`.
+- `io.github.morpheapp:morphe-extensions-library` - Android extension code such
+  as `Logger`, `Utils`, `ResourceUtils` and the settings classes in
+  `app.morphe.extension.shared`.
+
+Add them through the version catalog:
+
+```toml
+[versions]
+morphe-patches-library = "<latest>"
+
+[libraries]
+morphe-patches-library = { module = "io.github.morpheapp:morphe-patches-library", version.ref = "morphe-patches-library" }
+morphe-extensions-library = { module = "io.github.morpheapp:morphe-extensions-library", version.ref = "morphe-patches-library" }
+```
+
+```kt
+// patches/build.gradle.kts
+dependencies {
+    implementation(libs.morphe.patches.library)
+}
+```
+
+Use `sharedExtensionPatch` for the app context and shared extension:
+
+```kt
+val sharedExtensionPatch = sharedExtensionPatch(
+    "extension", // Also adds extensions/extension.mpe.
+    activityOnCreateExtensionHook("/MainActivity;"),
+)
+```
+
+Other patches that call extension code use `dependsOn(sharedExtensionPatch)`.
+Extension modules use the extensions library with `compileOnly`, except the
+shared extension that bundles it. Check `docs/4_apis.md` and the library README
+before using an API; do not copy a stale version from another patch.
+
+For local library development, add a Gradle composite build in
+`settings.gradle.kts` that substitutes `:patch-library` and
+`:extension-library`. Keep it conditional on the checkout existing.
+
+## Resource and manifest edits (ARSCLib)
+
+Morphe uses [ARSCLib](https://github.com/MorpheApp/ARSCLib) to read and write
+compiled Android resources and `resources.arsc`. Docs: `docs/4_apis.md`.
+
+- Prefer `resourceXml(path)` over `document(path)`. It edits compiled XML and
+  the resource table directly and is much faster.
+- Read and write the manifest with the same API:
+  `resourceXml("AndroidManifest.xml").use { ... }`.
+- Edit one value resource without decoding the whole file:
+  `resourceXml("res/values/strings.xml").use { it.resource("app_name").text = "..." }`.
+- Add or replace a file without decoding it:
+  `resourceFile("res/values-de/strings.xml", false).writeText(...)`.
+- Delete entries with `deleteResource(path)`. The manifest and
+  `resources.arsc` cannot be deleted.
+- Discover entries with `listApkEntries(prefix)` or
+  `listDecodableFiles(glob)` before walking directories.
+- Call `decode(glob)` before listing or walking a directory. Resources decode on
+  demand.
+- Always close XML documents (`use`), keep the diff minimal, and never edit
+  binary `resources.arsc` by hand.
 
 ## Project structure
 

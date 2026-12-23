@@ -107,6 +107,26 @@ what was verified.
    Read keystore passwords from the environment. Never put them in a command
    that is committed, in a patch file, or in `deploy.md`.
 
+   Independent verification with Morphe Desktop
+   (`MorpheApp/morphe-desktop`), when a checkout is available:
+
+   ```bash
+   # Build once.
+   git clone https://github.com/MorpheApp/morphe-desktop
+   cd morphe-desktop && ./gradlew build && cd ..
+
+   # Patch with the same MPP.
+   DESKTOP_JAR=$(ls morphe-desktop/build/libs/morphe-desktop*-all.jar | head -n 1)
+   java -Xms1024m -jar "$DESKTOP_JAR" patch \
+     --patches "patches/build/libs/patches-<version>.mpp" \
+     --out "analysis/<app>/builds/<app>-desktop-check.apk" \
+     "<input.apk>"
+   ```
+
+   Add `--install` only when a device is connected. Confirm flags with
+   `java -jar "$DESKTOP_JAR" patch --help`. A non-zero exit or patch failure is
+   a failed gate: route back to `patch-writer` with the exact error.
+
 5. Install and verify.
 
    ```bash

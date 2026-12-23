@@ -32,6 +32,22 @@ find extensions/extension/src/main/java -maxdepth 4 -type d
 
 Never assume `app.template`. A wrong package path makes the patch unindexable.
 
+## Docs gate
+
+Before writing code, read the exact docs for the task. Do not code from memory.
+
+| Task | Required docs |
+|---|---|
+| Patch structure, options, compatibility | `docs/2_2_patch_anatomy.md`, `docs/3_structure_and_conventions.md` |
+| Fingerprint matching | `docs/2_2_1_fingerprinting.md` |
+| Bytecode/resource APIs, manifest, ARSCLib | `docs/4_apis.md` |
+| Deprecated or changed APIs | `docs/5_patcher_changes.md` |
+
+Use `patch { }`, not legacy `bytecodePatch`, `resourcePatch` or
+`rawResourcePatch`. Check `hexPatch` in `docs/4_apis.md` and
+`docs/5_patcher_changes.md` before using it; it is not in the 2.9.0 unified API
+index. For shared Morphe utilities see `.ai/steering/06-morphe-ecosystem-tools.md`.
+
 ## Workflow
 
 1. Read both skills and the relevant `docs/` pages.
@@ -121,6 +137,7 @@ val hideAdsPatch = patch(
 
 ## Rules
 
+- Read the docs gate before coding. Never rely on memory for an API.
 - Never ship an app-specific patch without `compatibleWith(...)`. Universal
   patches are not allowed for one app.
 - Always declare the exact package and exact version strings. Indexers need a
