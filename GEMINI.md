@@ -9,6 +9,11 @@ repository.
 - [.ai/steering/](.ai/steering/) - engineering guides.
 - [.opencode/skills/](.opencode/skills/) - reusable project skills.
 
+Before shipping a patch, follow
+[05-app-indexing-and-compatibility.md](.ai/steering/05-app-indexing-and-compatibility.md):
+verify the APK package and Play listing ID, keep `compatiblePackages`
+non-empty, and validate `patches-list.json` metadata.
+
 ## Agent routing
 
 | Task | Agent definition |

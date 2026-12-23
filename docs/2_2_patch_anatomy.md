@@ -264,6 +264,12 @@ The same order is followed for multiple patches depending on the patch.
     `ApkFormFactor.of` reads the form factor of an APK, and `Compatibility.supports` matches it.
     Since every declaration is `FormFactor.MOBILE` by default, the form factor only narrows the patches
     of a package that declares more than one.
+  - For app-specific patches, always declare compatibility with the exact package and versions.
+    Indexers such as `morphe-patches.software` need a non-empty `compatiblePackages` entry to create
+    an app card. A patch without `compatibleWith` is universal and will not be indexed under an app.
+  - The package used for matching is the one in the APK manifest. A Google Play listing can use a
+    different ID (for example `com.hamropatro` in the APK versus `com.hamropatro.android` on Play).
+    Verify both and keep the Play ID in your recon notes.
 - A patch can raise a `PatchException` at any time of execution to indicate that the patch failed to execute.
 
 ## ⏭️ What's next

@@ -10,11 +10,26 @@ the **`software.morphe.patches` Gradle plugin 2.3.1** (`settings.gradle.kts`).
 
 Project facts:
 
-- Group: `app.template` (`patches/build.gradle.kts`).
-- Patch packages: `app.template.patches.<app>.<category>`.
-- Extension package: `app.template.extension`.
+- Group: detect it from `patches/build.gradle.kts`; never assume `app.template`.
+- Patch packages: use the existing package path under
+  `patches/src/main/kotlin/` plus `<app>.<category>`; never assume a prefix.
+- Extension package: detect it under `extensions/extension/src/main/java/`.
 - Minimum Android API: 26.
 - Patches file output: `patches/build/libs/patches-*.mpp`.
+
+Detect the namespace before writing code:
+
+```bash
+find patches/src/main/kotlin -maxdepth 4 -type d
+find extensions/extension/src/main/java -maxdepth 4 -type d
+```
+
+Use the directories that actually exist. A stale `app.template` path produces
+code in the wrong package and breaks indexing.
+
+Throughout this skill, `<root-package>` is the detected root package with dots
+(for example `com.example`) and `<group-path>` is the same package with slashes
+(for example `com/example`). Read them from the tree; never hardcode them.
 
 Read these local docs before changing patch API usage:
 
@@ -32,13 +47,13 @@ package, compatibility constants and style.
 ## Project structure
 
 ```text
-patches/src/main/kotlin/app/template/patches/
+patches/src/main/kotlin/<group-path>/patches/
   <app>/<category>/
     Fingerprints.kt
     <Behavior>Patch.kt
   shared/
     Constants.kt
-extensions/extension/src/main/java/app/template/extension/
+extensions/extension/src/main/java/<group-path>/extension/
   <Feature>Patch.java
 ```
 
@@ -81,10 +96,28 @@ val COMPATIBILITY_MY_APP = Compatibility(
 - Declare one `Compatibility` per form factor if a package ships phone and TV
   or Wear builds.
 
+Strict compatibility rules:
+
+- Never omit `compatibleWith(...)` for an app-specific patch. An omitted
+  declaration makes the patch universal (`compatiblePackages = null`), and
+  indexers such as `morphe-patches.software` will not create an app card.
+- Always declare the exact package name and at least one exact target version
+  string. `Compatibility(packageName = "...", targets = listOf(AppTarget("...")))`
+  is the 2.9.0 form; the generated `patches-list.json` `compatiblePackages`
+  entry must contain the same package and versions.
+- If the project uses a `CompatiblePackage("<package>", setOf("<version>"))`
+  list form, declare both values there as well. Confirm the exact API in
+  `docs/4_apis.md`; never mix forms or invent one.
+- Verify the package against the APK manifest. Also look up the Google Play
+  listing ID; it can differ from the manifest package. Declare the package the
+  APK uses and record the Play ID for indexer metadata.
+- No empty version strings, `"latest"`, ranges, or wildcards in a declared
+  target version.
+
 ### 3. Create `Fingerprints.kt`
 
 ```kt
-package app.template.patches.myapp.mycategory
+package <root-package>.patches.myapp.mycategory
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
@@ -136,10 +169,10 @@ Fingerprint rules from the docs:
 ### 4. Create the patch file
 
 ```kt
-package app.template.patches.myapp.mycategory
+package <root-package>.patches.myapp.mycategory
 
 import app.morphe.patcher.patch.patch
-import app.template.patches.shared.Constants.COMPATIBILITY_MY_APP
+import <root-package>.patches.shared.Constants.COMPATIBILITY_MY_APP
 
 @Suppress("unused")
 val hideAdsPatch = patch(
@@ -164,7 +197,12 @@ Patch rules:
 - Name the patch after what it does, such as `Hide ads`.
 - Write the description in third person, present tense, and end with a period.
   Omit it only when the name already says everything.
-- Use `compatibleWith(...)` for every app the patch supports.
+- Use `compatibleWith(...)` for every app the patch supports. It is mandatory
+  for app-specific patches, never optional. A patch without it has
+  `compatiblePackages = null` and will not appear under an app on
+  `morphe-patches.software`.
+- Declare the exact package and exact target versions. Do not use an empty
+  target list when the patch only works on one version.
 - Use `dependsOn(...)` for shared setup and `finalize { ... }` for cleanup that
   must run in reverse execution order.
 - Use `default = true` only for patches users normally want.
@@ -189,7 +227,7 @@ execute {
             index + 1,
             """
                 const/4 t0, 0x0
-                invoke-static { t0 }, Lapp/template/extension/AdsPatch;->shouldShowAds(Z)Z
+                invoke-static { t0 }, L<group-path>/extension/AdsPatch;->shouldShowAds(Z)Z
                 move-result t0
             """,
         )
@@ -229,11 +267,11 @@ Hook rules:
 
 ### 6. Extension code
 
-Put Java helpers in `extensions/extension/src/main/java/app/template/extension/`
+Put Java helpers in `extensions/extension/src/main/java/<group-path>/extension/`
 and reference them from a patch with `extendWith("extensions/extension.mpe")`.
 
 ```java
-package app.template.extension;
+package <root-package>.extension;
 
 public class AdsPatch {
     public static boolean shouldShowAds(boolean original) {
@@ -244,7 +282,7 @@ public class AdsPatch {
 
 - Extension code is merged into the patched app before the patch runs.
 - Call it from smali with the full descriptor:
-  `Lapp/template/extension/AdsPatch;->shouldShowAds(Z)Z`.
+  `L<group-path>/extension/AdsPatch;->shouldShowAds(Z)Z`.
 - Keep the patch small. Move branching, state and multi-class logic here.
 - Do not use extension code for a constant that `returnEarly()` already handles.
 
@@ -265,6 +303,25 @@ public class AdsPatch {
   the fingerprint with obfuscated names.
 - If `checkAndroidApi` fails, replace the unavailable API or move the logic into
   the extension. Do not disable AnimalSniffer.
+
+Patch metadata gate (required before commit):
+
+```bash
+./gradlew generatePatchesList
+```
+
+Then inspect `patches-list.json` and confirm for every patch:
+
+- `name` is non-empty and unique across the file.
+- `description` is non-empty and ends with a period.
+- `compatiblePackages` is a non-empty list with the exact package name and at
+  least one exact version string.
+- No version is empty, `"latest"`, a range or otherwise malformed compared with
+  the APK's `versionName`.
+- The package matches the APK manifest package. The Google Play ID is recorded
+  in recon even when it differs.
+
+A patch that fails this gate is not done, even when it compiles.
 
 ## Morphe Patcher 2.9.0 field notes
 
@@ -347,6 +404,9 @@ These are the 2.9.0 behaviors that change how patch code is written. Re-check
 
 - [ ] Target evidence exists and the fingerprint matches the intended method.
 - [ ] Compatibility constant has the exact tested version.
+- [ ] `compatiblePackages` is non-empty and matches the APK package.
+- [ ] `patches-list.json` has unique names, non-empty descriptions and no
+      malformed version strings.
 - [ ] `Fingerprints.kt` and the behavior-named patch file are focused.
 - [ ] Hooks use match indexes, temporary registers and the documented APIs.
 - [ ] Extension code used for anything beyond a simple constant override.

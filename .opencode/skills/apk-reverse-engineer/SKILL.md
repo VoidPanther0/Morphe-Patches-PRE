@@ -105,6 +105,18 @@ inside Java, Kotlin or smali files.
    From `AndroidManifest.xml` record package name, `versionName`, `versionCode`,
    `minSdk`, launcher activity, services, receivers and permissions.
 
+   Also verify the Google Play listing ID:
+
+   ```bash
+   aapt dump badging "<apk>" | rg "^package:"
+   ```
+
+   Open `https://play.google.com/store/apps/details?id=<manifest-package>` and
+   confirm it resolves to the same app. If it does not, search the Play Store
+   for the app and record the real listing ID. They can differ (for example
+   `com.hamropatro` in the APK versus `com.hamropatro.android` on Play).
+   Record both IDs and which one the distributed APK uses.
+
 2. Start from observable behavior, not from an obfuscated name.
 
    - UI text, error text, menu labels and URLs.
@@ -221,6 +233,7 @@ Before declaring a target, prove it in smali:
 ## Finding target methods checklist
 
 - [ ] App package and exact version recorded.
+- [ ] Google Play listing ID checked and reconciled with the APK package.
 - [ ] Entry point found: activity, service, receiver or library callback.
 - [ ] Call chain traced to the smallest deciding method.
 - [ ] Full smali descriptor recorded, including return type and parameters.
@@ -237,6 +250,7 @@ Use this format so the patch builder has everything it needs:
 ```text
 App: <name>
 Package: <package name>
+Play Store ID: <package id or "same as APK">
 Version: <versionName> (<versionCode>)
 APK type: APK | APKM | XAPK
 Target Java: <class>#<method>

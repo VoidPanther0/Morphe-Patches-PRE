@@ -8,7 +8,8 @@ what was verified.
 ## Inputs
 
 - App name and target APK.
-- Patch source under `patches/src/main/kotlin/app/template/patches/`.
+- Patch source under `patches/src/main/kotlin/` (detect the package root; never
+  assume `app.template`).
 - `bin/morphe-cli.jar` from `./scripts/setup-cli.sh`.
 - A local signing keystore and its credentials, supplied through the environment.
 - A connected device for install verification.
@@ -40,6 +41,24 @@ what was verified.
 
    `buildAndroid` runs `checkAndroidApi`. Fix API errors in source. Never
    disable AnimalSniffer.
+
+   Then run the mandatory pre-commit metadata gate:
+
+   ```bash
+   ./gradlew generatePatchesList
+   ```
+
+   For every patch in `patches-list.json`:
+   - [ ] `name` is non-empty and unique.
+   - [ ] `description` is non-empty.
+   - [ ] `compatiblePackages` is non-empty and contains the exact package name
+         plus at least one exact version string.
+   - [ ] No version is empty, `"latest"`, a range or malformed compared with the
+         APK's `versionName`.
+   - [ ] The package matches the APK manifest package; the Play Store ID is
+         recorded even when it differs.
+
+   Stop and route back to `patch-writer` when any check fails.
 
 3. Locate the MPP.
 
@@ -84,7 +103,7 @@ what was verified.
 ```markdown
 # Deploy: <App>
 
-- Branch: dev
+- Branch: main
 - MPP: patches/build/libs/patches-<version>.mpp
 - Patched APK: analysis/<app>/builds/<app>-patched.apk
 - Device: <model / Android version>

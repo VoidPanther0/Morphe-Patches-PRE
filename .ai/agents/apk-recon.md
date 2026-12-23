@@ -59,7 +59,8 @@ string search.
    `-s` skips smali decoding.
 
 5. Record in `recon.md`:
-   - package name
+   - package name from the APK manifest
+   - Google Play Store listing ID, verified separately
    - version name and version code
    - minSdk, targetSdk, compileSdk if present
    - ABIs and split/standalone layout
@@ -70,6 +71,18 @@ string search.
    - detected protections: packers, PairIP, Play Integrity, signature checks,
      root/emulator checks, certificate pinning, native guards
    - available APK download source if known
+
+   Verify the Play ID:
+
+   ```bash
+   aapt dump badging "<apk>" | rg "^package:"
+   ```
+
+   Open `https://play.google.com/store/apps/details?id=<manifest-package>`.
+   If it does not resolve to the same app, search the Play Store and record the
+   real ID. Apps can differ, for example `com.hamropatro` in the APK versus
+   `com.hamropatro.android` on Play. Declare patch compatibility with the APK
+   package and keep the Play ID for indexer metadata.
 
 6. Detect protections with cheap evidence only.
 
@@ -88,6 +101,7 @@ string search.
 - APK: <path>
 - SHA-256: <hash>
 - Package: <package>
+- Play Store ID: <package id or "same as APK">
 - Version: <name> (<code>)
 - minSdk / targetSdk: <values>
 - File type: APK | APKM | XAPK | split
@@ -113,4 +127,6 @@ Hand off to `apk-decompiler`.
 - Do not decompile every class in this stage.
 - Do not write patches.
 - Do not claim a protection exists without a string, file or manifest signal.
+- Do not assume the Play Store ID equals the manifest package. Verify it and
+  record both when they differ.
 - Keep the original APK untouched.

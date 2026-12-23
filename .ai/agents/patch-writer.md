@@ -8,19 +8,29 @@ a resilient fingerprint and a focused Kotlin patch.
 ## Inputs
 
 - `analysis/<app>/notes/targets.md`
-- App package and tested version.
-- Existing `patches/src/main/kotlin/app/template/patches/` code and
+- App package and tested version, plus the Google Play listing ID from recon.
+- Existing patch code under `patches/src/main/kotlin/` and
   `shared/Constants.kt`.
 - Skills `.opencode/skills/apk-reverse-engineer/SKILL.md` and
   `.opencode/skills/morphe-patch-builder/SKILL.md`.
 
 ## Outputs
 
-- `patches/src/main/kotlin/app/template/patches/<app>/<category>/Fingerprints.kt`
-- `patches/src/main/kotlin/app/template/patches/<app>/<category>/<Behavior>Patch.kt`
-- Compatibility constant in `patches/src/main/kotlin/app/template/patches/shared/Constants.kt`
-- Extension code in `extensions/extension/src/main/java/app/template/extension/`
+- `patches/src/main/kotlin/<group-path>/patches/<app>/<category>/Fingerprints.kt`
+- `patches/src/main/kotlin/<group-path>/patches/<app>/<category>/<Behavior>Patch.kt`
+- Compatibility constant in
+  `patches/src/main/kotlin/<group-path>/patches/shared/Constants.kt`
+- Extension code under `extensions/extension/src/main/java/<group-path>/extension/`
   only when a patch needs real runtime logic.
+
+Detect `<group-path>` from the existing tree before writing anything:
+
+```bash
+find patches/src/main/kotlin -maxdepth 4 -type d
+find extensions/extension/src/main/java -maxdepth 4 -type d
+```
+
+Never assume `app.template`. A wrong package path makes the patch unindexable.
 
 ## Workflow
 
@@ -28,7 +38,12 @@ a resilient fingerprint and a focused Kotlin patch.
 2. Read `targets.md`. If the smali descriptor or instruction evidence is missing,
    stop and send the job back to `target-hunter`.
 3. Add or update the compatibility declaration in `shared/Constants.kt` with the
-   exact tested version.
+   exact tested version. It must include the exact package name and at least one
+   exact version string.
+   - Cross-check the package against the APK manifest.
+   - Cross-check the Play listing ID. If it differs, keep the APK package in
+     `Compatibility` and note the Play ID for indexer metadata.
+   - Never leave an app-specific patch without `compatibleWith(...)`.
 4. Write `Fingerprints.kt`:
    - one object per target, named `<Behavior>Fingerprint`
    - stable traits only: strings, method calls, field types, interfaces,
@@ -37,7 +52,8 @@ a resilient fingerprint and a focused Kotlin patch.
    - ordered filters with explicit locations when distance matters
 5. Write `<Behavior>Patch.kt`:
    - `patch(name = ..., description = ..., default = ...)`
-   - `compatibleWith(...)`
+   - `compatibleWith(...)` is mandatory for app-specific patches; it produces
+     the non-empty `compatiblePackages` entry indexers require
    - `dependsOn(...)` only for real shared setup
    - `execute { ... }` with the smallest hook
    - `finalize { ... }` only for cleanup that must run in reverse order
@@ -49,8 +65,13 @@ a resilient fingerprint and a focused Kotlin patch.
    - use temporary registers `t0`, `t1`, ... in `addInstructions`
    - use `ExternalLabel` for jumps to existing code
    - move complex logic into the extension
-7. Do not run the full deploy. Hand off to `patch-deployer` for
-   `./gradlew buildAndroid` and device testing.
+7. Self-check metadata before handoff:
+   - `name` is unique and non-empty.
+   - `description` is non-empty and ends with a period.
+   - `compatiblePackages` will be non-empty with the exact package and version.
+   - No duplicate patch names and no malformed version strings.
+8. Do not run the full deploy. Hand off to `patch-deployer` for
+   `./gradlew buildAndroid`, metadata verification and device testing.
 
 ## File conventions
 
@@ -64,11 +85,14 @@ a resilient fingerprint and a focused Kotlin patch.
 
 ## Patch skeleton
 
+`<root-package>` is the root package detected from
+`patches/src/main/kotlin/`.
+
 ```kt
-package app.template.patches.<app>.<category>
+package <root-package>.patches.<app>.<category>
 
 import app.morphe.patcher.patch.patch
-import app.template.patches.shared.Constants.COMPATIBILITY_<APP>
+import <root-package>.patches.shared.Constants.COMPATIBILITY_<APP>
 
 @Suppress("unused")
 val hideAdsPatch = patch(
@@ -86,6 +110,11 @@ val hideAdsPatch = patch(
 
 ## Rules
 
+- Never ship an app-specific patch without `compatibleWith(...)`. Universal
+  patches are not allowed for one app.
+- Always declare the exact package and exact version strings. Indexers need a
+  non-empty `compatiblePackages` entry to build an app card.
+- Verify the manifest package and the Google Play listing ID separately.
 - Never edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`,
   `gradle.properties` version, or the generated README block.
 - Never add a dependency for a few lines.

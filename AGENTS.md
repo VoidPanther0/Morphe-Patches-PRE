@@ -8,9 +8,12 @@ Instructions for coding agents working in this repository.
 - Base: [Morphe Patches template](https://github.com/MorpheApp/morphe-patches-template).
 - Morphe Patcher: **2.9.0** (`gradle/libs.versions.toml`).
 - Patches Gradle plugin: **`software.morphe.patches` 2.3.1** (`settings.gradle.kts`).
-- Project group: **`app.template`** (`patches/build.gradle.kts`).
-- Patch package root: `app.template.patches`.
-- Extension package: `app.template.extension`.
+- Project group: read it from `patches/build.gradle.kts`; never assume
+  `app.template`.
+- Patch package root: detect the existing package path under
+  `patches/src/main/kotlin/`; do not assume a fixed prefix.
+- Extension package: detect it from the directories under
+  `extensions/extension/src/main/java/`.
 - Minimum Android API: **26**.
 - JDK: **21 or newer**.
 - Languages: Kotlin for patches, Java for extension code.
@@ -28,11 +31,6 @@ This repository is also a self-contained APK patching workspace.
 | `.ai/steering/` | Long-form engineering guides |
 | `.opencode/agents/` | OpenCode adapters for the canonical agents |
 | `.opencode/skills/` | Project skills loaded with the `skill` tool |
-<<<<<<< HEAD
-=======
-| `.agents/agents/` | OpenCode adapters for the canonical agents |
-| `.agents/skills/` | Project skills loaded with the `skill` tool |
->>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 | `analysis/<app>/` | Per-app workspace. Gitignored. |
 | `workspace/` | Scratch space. Gitignored. |
 | `_reference/` | Read-only reference clones. Gitignored. |
@@ -58,11 +56,7 @@ recon -> decompile -> hunt targets -> write patch -> build + deploy
 Rules:
 
 - Read `.ai/agents/<id>.md` before acting as that agent.
-<<<<<<< HEAD
 - OpenCode uses the adapters in `.opencode/agents/`.
-=======
-- OpenCode uses the adapters in `.opencode/agents/` and `.agents/agents/`.
->>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 - Claude Code and Gemini CLI enter through `CLAUDE.md` and `GEMINI.md`.
 - Check `analysis/<app>/` state before routing. Never guess the stage.
 - Never write secrets, APKs, decompiled code or build output into git.
@@ -77,12 +71,7 @@ Load the matching project skill before starting the task:
 | Analyze an APK, decompile with apktool or jadx, trace code, find a target method | `apk-reverse-engineer` |
 | Create or change `Fingerprints.kt`, a patch file, compatibility constants, extension hooks, or build patches | `morphe-patch-builder` |
 
-<<<<<<< HEAD
 Skills live in `.opencode/skills/`. Load them with the `skill` tool. They are
-=======
-Skills live in `.opencode/skills/` and `.agents/skills/`. Load them with the
-`skill` tool. They are
->>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 required instructions, not optional reading. If a skill conflicts with this
 file, the safety, secrets and release rules in this file win. Otherwise the
 skill's Morphe API guidance wins.
@@ -101,12 +90,12 @@ exist in 2.9.0.
 ## Repository layout
 
 ```text
-patches/src/main/kotlin/app/template/patches/
+patches/src/main/kotlin/<group-path>/patches/
   <app>/<category>/
     Fingerprints.kt          # Fingerprints for this feature.
     <Behavior>Patch.kt       # One patch, named after its behavior.
   shared/Constants.kt        # Compatibility declarations.
-extensions/extension/src/main/java/app/template/extension/
+extensions/extension/src/main/java/<group-path>/extension/
   <Feature>Patch.java        # Complex runtime logic.
 docs/                        # Morphe documentation. Read before coding.
 Patch-List/                  # Per-app patch lists, one markdown file per app.
@@ -114,11 +103,6 @@ Patch-List/                  # Per-app patch lists, one markdown file per app.
 .ai/steering/                # Engineering guides.
 .opencode/agents/            # OpenCode adapters.
 .opencode/skills/            # Project skills.
-<<<<<<< HEAD
-=======
-.agents/agents/              # OpenCode adapters.
-.agents/skills/              # Project skills.
->>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 scripts/                     # Setup and remote decompilation.
 analysis/                    # Per-app APK workspace. Gitignored.
 _reference/                  # Shallow reference clones. Gitignored.
@@ -159,6 +143,16 @@ bin/                         # Local Morphe CLI JAR. Gitignored.
 - Compatibility declarations live in `shared/Constants.kt` and always include
   the exact app version used during development.
 - `apkFileType` must match how the app is distributed on APKMirror or UpToDown.
+- Every app-specific patch must declare compatibility explicitly with
+  `compatibleWith(COMPATIBILITY_<APP>)`. Never omit it and never ship a
+  universal (package-less) patch for one app. The generated
+  `patches-list.json` entry must have a non-empty `compatiblePackages` list with
+  the exact package name and target version strings, or indexers such as
+  `morphe-patches.software` will not create an app card.
+- Record both the APK manifest package and the Google Play listing ID in recon.
+  They can differ (for example `com.hamropatro` in the APK versus
+  `com.hamropatro.android` on Play). Declare compatibility with the package the
+  APK actually uses, and document the Play ID used for indexer metadata.
 - Patch names describe the behavior: `Hide ads`, not `AdsPatch1`.
 - Descriptions use third person, present tense, and end with a period.
 - Fingerprint names end with `Fingerprint`. Older-version variants end with
@@ -192,6 +186,27 @@ Run before declaring work done:
 - If `checkAndroidApi` fails, fix the API usage or move the code to the
   extension. Do not disable AnimalSniffer.
 - Never commit `patches/build/`.
+
+### Pre-commit patch metadata checklist
+
+Run this before every commit that adds or changes a patch. Package ID
+verification is detailed in
+`.ai/steering/05-app-indexing-and-compatibility.md`.
+
+- [ ] `./gradlew buildAndroid` passes.
+- [ ] `./gradlew check` passes.
+- [ ] `./gradlew generatePatchesList` (or the release build) regenerated
+      `patches-list.json` from the current MPP.
+- [ ] Every `patches-list.json` entry has a non-empty `name`, `description`
+      and `compatiblePackages` list.
+- [ ] Every `compatiblePackages` entry has the exact package name and at least
+      one exact target version string. No empty strings, `null`, `"latest"` or
+      range syntax.
+- [ ] No duplicate patch names and no malformed version strings (compare each
+      version with the APK's `versionName`).
+- [ ] The package in `compatiblePackages` matches the APK manifest package, and
+      the Google Play ID is recorded in the recon notes.
+- [ ] No generated file, APK, secret or ignored directory is staged.
 
 ## Git and semantic-release rules
 
@@ -243,6 +258,8 @@ These come from `README.md` and `.releaserc`:
 - [ ] Target method confirmed with evidence.
 - [ ] Fingerprint matches the intended method.
 - [ ] Patch is minimal and compatibility is declared.
+- [ ] `patches-list.json` metadata is valid: non-empty `name`, `description`
+      and `compatiblePackages`, no duplicate names, no malformed versions.
 - [ ] `./gradlew buildAndroid` passes.
 - [ ] `./gradlew check` passes.
 - [ ] No generated file, APK, secret or ignored directory was committed.

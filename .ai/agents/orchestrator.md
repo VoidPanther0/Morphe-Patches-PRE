@@ -22,7 +22,7 @@ ls "analysis/<app>/notes/recon.md" \
    "analysis/<app>/smali/" \
    "analysis/<app>/notes/targets.md" \
    "analysis/<app>/notes/deploy.md" 2>/dev/null
-find patches/src/main/kotlin/app/template/patches -maxdepth 3 -type d
+find patches/src/main/kotlin -maxdepth 4 -type d
 git branch --show-current
 git status --short
 ```
@@ -60,5 +60,5 @@ Constraints: <versions, app package, anything already ruled out>
 - Never edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`, or the
   generated README block.
 - Never push, commit or rewrite history.
-- Work on `dev`.
+- Work on `main`. It is the only long-lived branch.
 - If a required input is missing, name exactly one missing item and ask for it.

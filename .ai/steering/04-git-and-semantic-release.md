@@ -1,22 +1,22 @@
 # Git and Semantic Release
 
-This repository uses `dev` for work and `main` for stable releases. Releases are automated.
+This repository uses `main` only. There is no `dev` branch and no pre-release
+channel. Releases are automated from semantic commits.
 
 ## Branch model
 
 | Branch | Purpose |
 |---|---|
-| `dev` | All development. Pre-releases are published from here. |
-| `main` | Stable releases only. Merge `dev` when ready. |
+| `main` | All work and all releases. |
 
 Rules:
 
-- Never push directly to `main`.
-- Merge `dev` into `main`; never squash.
+- Commit directly on `main`.
+- Do not create a `dev` branch or any other long-lived branch.
 - Keep one logical change per commit.
 
 ```bash
-git switch dev
+git switch main
 git pull --rebase
 # work
 git status --short
@@ -53,14 +53,15 @@ A breaking change is declared with `!` or a `BREAKING CHANGE:` footer.
 - `version` in `gradle.properties`
 
 Do not stage them by hand. If a release changed them, pull the release commit.
+On a merge conflict take one side with `git checkout --ours/--theirs <file>`
+and let the next release regenerate them. Never hand-merge them.
 
 ## Release flow
 
-1. Commit on `dev` with a semantic message.
-2. CI builds and creates a pre-release for `feat` or `fix`.
-3. Test the pre-release.
-4. Merge `dev` into `main` without squashing.
-5. CI creates the stable release.
+1. Commit on `main` with a semantic message.
+2. CI builds and creates the release for `feat`, `fix`, `perf`, `bump` or
+   `build(Needs bump)`.
+3. `chore:` and `docs:` commits do not create a release.
 
 Never:
 
@@ -82,9 +83,12 @@ Never:
 
 ## Before push checklist
 
-- [ ] On `dev`
+- [ ] On `main`
 - [ ] `./gradlew buildAndroid` passes
 - [ ] `./gradlew check` passes
+- [ ] `patches-list.json` has non-empty `name`, `description` and
+      `compatiblePackages` for every patch
+- [ ] No duplicate patch names or malformed version strings
 - [ ] No generated file staged
 - [ ] No `.env`, token, keystore, APK or `analysis/` content staged
 - [ ] Commit message is semantic
@@ -93,5 +97,6 @@ Never:
 ## Recovery
 
 - Bad local commit, not pushed: `git reset --soft HEAD~1` and recommit.
-- Bad pushed commit on `dev`: make a new `fix:` or `chore:` commit. Do not rewrite release history.
+- Bad pushed commit: make a new `fix:` or `chore:` commit. Do not rewrite
+  release history.
 - Broken release: create a new release. Do not force-push the old one.
