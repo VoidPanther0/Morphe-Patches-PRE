@@ -6,20 +6,20 @@ installed with the [Skills CLI](https://skills.sh/).
 ## Install all skills
 
 ```bash
-npx skills add VoidPanther0/Morphe-Patches-PRE --all
+npx skills add VoidPanther0/Morphe-Patches-SKILL --all
 ```
 
 `--all` installs every skill to every detected agent without prompts. To pick
 skills or agents interactively, drop `--all`:
 
 ```bash
-npx skills add VoidPanther0/Morphe-Patches-PRE
+npx skills add VoidPanther0/Morphe-Patches-SKILL
 ```
 
 Install globally instead of into the current project:
 
 ```bash
-npx skills add VoidPanther0/Morphe-Patches-PRE --all -g
+npx skills add VoidPanther0/Morphe-Patches-SKILL --all -g
 ```
 
 ## Skills included
@@ -39,7 +39,7 @@ Both live in `.opencode/skills/<skill>/SKILL.md`.
 ## Use a skill without installing
 
 ```bash
-npx skills use VoidPanther0/Morphe-Patches-PRE@apk-reverse-engineer
+npx skills use VoidPanther0/Morphe-Patches-SKILL@apk-reverse-engineer
 ```
 
 ## Update installed skills

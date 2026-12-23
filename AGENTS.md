@@ -4,7 +4,7 @@ Instructions for coding agents working in this repository.
 
 ## Project snapshot
 
-- Public repository: `VoidPanther0/Morphe-Patches-PRE`.
+- Public repository: `VoidPanther0/Morphe-Patches-SKILL`.
 - Base: [Morphe Patches template](https://github.com/MorpheApp/morphe-patches-template).
 - Morphe Patcher: **2.9.0** (`gradle/libs.versions.toml`).
 - Patches Gradle plugin: **`software.morphe.patches` 2.3.1** (`settings.gradle.kts`).
