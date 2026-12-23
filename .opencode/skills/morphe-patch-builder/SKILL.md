@@ -1,6 +1,6 @@
 ---
 name: Morphe Patch Builder
-description: Use when creating or changing Morphe patches in this repository: Fingerprints.kt, patch files, compatibility constants, extension hooks, or verifying with ./gradlew buildAndroid.
+description: "Use when creating or changing Morphe patches in this repository: Fingerprints.kt, patch files, compatibility constants, extension hooks, or verifying with ./gradlew buildAndroid."
 ---
 
 # Morphe Patch Builder
