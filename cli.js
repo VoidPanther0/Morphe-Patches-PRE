@@ -12,10 +12,22 @@ if (target === root || target.startsWith(root + path.sep)) {
 }
 fs.mkdirSync(target, { recursive: true });
 
-const copy = (from, to) => fs.cpSync(from, to, { recursive: true, force: true });
+// Remove first: cpSync refuses to overwrite an existing symlink with a
+// directory (ERR_FS_CP_DIR_TO_NON_DIR), even with force: true.
+const copy = (from, to) => {
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.cpSync(from, to, { recursive: true, force: true });
+};
 const entries = [".agents", ".ai", "AGENTS.md", "CLAUDE.md", "GEMINI.md"];
+let updated = false;
 for (const entry of entries) {
-  copy(path.join(root, entry), path.join(target, entry));
+  const dest = path.join(target, entry);
+  if (fs.existsSync(dest)) updated = true;
+  try {
+    copy(path.join(root, entry), dest);
+  } catch (error) {
+    console.warn(`  skipped ${entry}: ${error.message}`);
+  }
 }
 
 // .agents is the workspace. OpenCode reads .opencode and Claude Code reads
@@ -24,12 +36,25 @@ const skills = path.join(root, ".agents", "skills");
 const agents = path.join(root, ".agents", "agents");
 if (fs.existsSync(skills)) {
   for (const skill of fs.readdirSync(skills)) {
-    copy(path.join(skills, skill), path.join(target, ".opencode", "skills", skill));
-    copy(path.join(skills, skill), path.join(target, ".claude", "skills", skill));
+    for (const dir of [".opencode", ".claude"]) {
+      const dest = path.join(target, dir, "skills", skill);
+      if (fs.existsSync(dest)) updated = true;
+      try {
+        copy(path.join(skills, skill), dest);
+      } catch (error) {
+        console.warn(`  skipped ${dir}/skills/${skill}: ${error.message}`);
+      }
+    }
   }
 }
 if (fs.existsSync(agents)) {
-  copy(agents, path.join(target, ".opencode", "agents"));
+  const dest = path.join(target, ".opencode", "agents");
+  if (fs.existsSync(dest)) updated = true;
+  try {
+    copy(agents, dest);
+  } catch (error) {
+    console.warn(`  skipped .opencode/agents: ${error.message}`);
+  }
   for (const file of fs.readdirSync(agents).filter((f) => f.endsWith(".md"))) {
     const text = fs.readFileSync(path.join(agents, file), "utf8");
     const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
@@ -42,7 +67,7 @@ if (fs.existsSync(agents)) {
   }
 }
 
-console.log(`Installed into ${target}`);
+console.log(`${updated ? "Update successful" : "Install successful"} in ${target}`);
 console.log("  .ai, .agents, AGENTS.md, CLAUDE.md, GEMINI.md");
 console.log("  .opencode/agents, .opencode/skills (OpenCode)");
 console.log("  .claude/agents, .claude/skills (Claude Code)");
