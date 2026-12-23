@@ -28,11 +28,17 @@ This repository is also a self-contained APK patching workspace.
 | `.ai/steering/` | Long-form engineering guides |
 | `.opencode/agents/` | OpenCode adapters for the canonical agents |
 | `.opencode/skills/` | Project skills loaded with the `skill` tool |
+<<<<<<< HEAD
+=======
+| `.agents/agents/` | OpenCode adapters for the canonical agents |
+| `.agents/skills/` | Project skills loaded with the `skill` tool |
+>>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 | `analysis/<app>/` | Per-app workspace. Gitignored. |
 | `workspace/` | Scratch space. Gitignored. |
 | `_reference/` | Read-only reference clones. Gitignored. |
 | `bin/` | Local Morphe CLI JAR. Gitignored. |
 | `scripts/` | Setup and remote decompilation helpers |
+| `Patch-List/` | Per-app patch lists, one markdown file per app (`eSewa.md`, `Hamro Patro.md`) |
 
 Pipeline:
 
@@ -52,7 +58,11 @@ recon -> decompile -> hunt targets -> write patch -> build + deploy
 Rules:
 
 - Read `.ai/agents/<id>.md` before acting as that agent.
+<<<<<<< HEAD
 - OpenCode uses the adapters in `.opencode/agents/`.
+=======
+- OpenCode uses the adapters in `.opencode/agents/` and `.agents/agents/`.
+>>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 - Claude Code and Gemini CLI enter through `CLAUDE.md` and `GEMINI.md`.
 - Check `analysis/<app>/` state before routing. Never guess the stage.
 - Never write secrets, APKs, decompiled code or build output into git.
@@ -67,7 +77,12 @@ Load the matching project skill before starting the task:
 | Analyze an APK, decompile with apktool or jadx, trace code, find a target method | `apk-reverse-engineer` |
 | Create or change `Fingerprints.kt`, a patch file, compatibility constants, extension hooks, or build patches | `morphe-patch-builder` |
 
+<<<<<<< HEAD
 Skills live in `.opencode/skills/`. Load them with the `skill` tool. They are
+=======
+Skills live in `.opencode/skills/` and `.agents/skills/`. Load them with the
+`skill` tool. They are
+>>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 required instructions, not optional reading. If a skill conflicts with this
 file, the safety, secrets and release rules in this file win. Otherwise the
 skill's Morphe API guidance wins.
@@ -94,10 +109,16 @@ patches/src/main/kotlin/app/template/patches/
 extensions/extension/src/main/java/app/template/extension/
   <Feature>Patch.java        # Complex runtime logic.
 docs/                        # Morphe documentation. Read before coding.
+Patch-List/                  # Per-app patch lists, one markdown file per app.
 .ai/agents/                  # Canonical multi-agent definitions.
 .ai/steering/                # Engineering guides.
 .opencode/agents/            # OpenCode adapters.
 .opencode/skills/            # Project skills.
+<<<<<<< HEAD
+=======
+.agents/agents/              # OpenCode adapters.
+.agents/skills/              # Project skills.
+>>>>>>> d60d9ca71fdc55cecbc3acb453f4760d211cac7a
 scripts/                     # Setup and remote decompilation.
 analysis/                    # Per-app APK workspace. Gitignored.
 _reference/                  # Shallow reference clones. Gitignored.
@@ -133,6 +154,8 @@ bin/                         # Local Morphe CLI JAR. Gitignored.
 
 ## Patch conventions
 
+- Every app keeps its patch list in `Patch-List/<App>.md`. Update it when a
+  patch is added, renamed or removed.
 - Compatibility declarations live in `shared/Constants.kt` and always include
   the exact app version used during development.
 - `apkFileType` must match how the app is distributed on APKMirror or UpToDown.
