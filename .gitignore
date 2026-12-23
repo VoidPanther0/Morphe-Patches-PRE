@@ -2,6 +2,10 @@
 # Private key that signs the patches file
 morphe-signing.key
 
+# Local reference repositories and scratch workspace
+_reference/
+workspace/
+
 ### Java template
 # Compiled class file
 *.class
