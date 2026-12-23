@@ -1,26 +1,27 @@
 # Morphe Patches AI Skills
 
 Two skills for Android APK reverse engineering and Morphe patch development,
-installed with the [Skills CLI](https://skills.sh/).
+plus the agent definitions and steering notes that use them.
 
-## Install all skills
+## Install into a project
 
-```bash
-npx skills add VoidPanther0/Morphe-Patches-SKILL --all
+Run from this repository and point it at the project that should receive the
+workspace:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Target C:\path\to\project
 ```
 
-`--all` installs every skill to every detected agent without prompts. To pick
-skills or agents interactively, drop `--all`:
+The script copies `.ai/`, `.opencode/`, `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`
+(not `README.md`), then creates the shared agent structure:
 
-```bash
-npx skills add VoidPanther0/Morphe-Patches-SKILL
-```
+| Path | Used by |
+|---|---|
+| `.agents/skills/` | OpenCode, Codex, Gemini CLI |
+| `.claude/skills/` | Claude Code |
+| `.claude/agents/` | Claude Code subagents |
 
-Install globally instead of into the current project:
-
-```bash
-npx skills add VoidPanther0/Morphe-Patches-SKILL --all -g
-```
+Omit `-Target` to install into the current directory.
 
 ## Skills included
 
@@ -33,20 +34,9 @@ Both live in `.opencode/skills/<skill>/SKILL.md`.
 
 ## Requirements
 
-- Node.js 18+ (for `npx`)
-- One agent tool that supports skills: OpenCode, Claude Code, Codex CLI, Gemini CLI or Antigravity
-
-## Use a skill without installing
-
-```bash
-npx skills use VoidPanther0/Morphe-Patches-SKILL@apk-reverse-engineer
-```
-
-## Update installed skills
-
-```bash
-npx skills update
-```
+- PowerShell 5.1+ on Windows, or PowerShell 7+ elsewhere.
+- One agent tool that reads the structure: OpenCode, Claude Code, Codex CLI or
+  Gemini CLI.
 
 ## Agents and steering
 
