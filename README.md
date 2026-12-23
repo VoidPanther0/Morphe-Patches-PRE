@@ -144,3 +144,18 @@ The skills pipeline:
 ```text
 recon -> decompile -> hunt targets -> write patch -> build + deploy
 ```
+
+## Credits & Attribution
+
+This workspace builds on MorpheApp projects and community Morphe patch
+repositories. See [CREDITS.md](CREDITS.md) for the full attribution, ported-code
+notes and the educational/research disclaimer.
+
+It distributes only AI agent instructions, documentation and local helper
+scripts: no APKs, no copyrighted binaries and no circumvention keys. It is
+unaffiliated with MorpheApp or any app developer.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the `main`-only workflow, testing
+commands and commit rules.
