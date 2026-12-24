@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+
+# Build output
+build/
+patches/build/
+**/build/
+
+# APKs, bundles and patch bundles
+*.apk
+*.apkm
+*.apks
+*.xapk
+*.mpp
+
+# Per-app analysis and scratch space
+analysis/
+workspace/
+apks/
+_reference/
+
+# Local tools and downloaded CLI
+bin/
+.morphe/
+
+# Secrets and signing
+.env
+*.keystore
+*.jks
+morphe-signing.key
+gradle.properties.bak
