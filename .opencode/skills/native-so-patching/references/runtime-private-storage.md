@@ -1,36 +1,46 @@
 # Runtime `.so` patching via app-private storage
 
 For when the patched value must be user-configurable without re-patching
-(production shape: WARP custom-SNI UI, `extension/warp/WarpSniRuntime.java`
-+ `WarpSniSettings.java`). Build-time patching stays the shipped default;
-this layer only activates when a custom value is set.
+(e.g. a settings-UI custom SNI host, extension classes `NativeLibRuntime`
++ `NativeLibSettings`). Build-time patching stays the shipped default;
+this layer only activates when a custom value is set. Placeholders:
+library `libnative.so`, load name `"native"`, target `com.example.app`.
 
 ## Wiring
 
-1. **Kotlin patch** NOPs the `System.loadLibrary("warp_mobile")` call in
-   `App.<init>` (fingerprint the load site by string + `loadLibrary` call;
-   assert exactly one match).
-2. **Extension** is invoked from `App.onCreate` after `super.onCreate(...)`
-   (`activityOnCreateExtensionHook` / shared extension pattern,
-   `.opencode/skills/morphe-extension-dev/references/extension-hooks.md`).
-3. Empty `custom_sni_hostname` preference → plain
-   `System.loadLibrary("warp_mobile")`. Non-empty → custom path below.
+1. The **build-time** Kotlin patch finds the `System.loadLibrary("native")`
+   call site (reference it, not by class name) and rewrites only that call
+   to a call of an extension `loadLibrary(Context)` wrapper
+   (full descriptor `L<group-path>/extension/NativeLibRuntime;->loadLibrary(Landroid/content/Context;)V`).
+2. **Extension** is invoked from the app `onCreate` after
+   `super.onCreate(...)` (`activityOnCreateExtensionHook` /
+   shared extension pattern, `.opencode/skills/morphe-extension-dev/
+   references/extension-hooks.md`). The wrapper checks a preference
+   (`custom_host`): empty → stock `System.loadLibrary("native")`
+   (zero behavior change). Non-empty → custom path below.
 
 ## Copy + patch + load
 
 ```java
 // pseudo-shape, keep the stamp/fallback semantics exactly
-File dir = new File(context.getFilesDir(), "warp_sni");
+File dir = new File(context.getFilesDir(), "native_so_patch");
 dir.mkdirs();
 String stamp = host + "|" + abi + "|" + source.lastModified() + ":" + versionCode;
-File out = new File(dir, "libwarp_mobile." + abi + ".so");
+File out = new File(dir, "libnative." + abi + ".so");
 if (!stamp.equals(readStamp(out))) {
-    byte[] bytes = extractFromApk(context, "lib/" + abi + "/libwarp_mobile.so");
+    byte[] bytes = extractFromApk(context, "lib/" + abi + "/libnative.so");
     patchSlotsAndLengthSites(bytes, abi, host);   // same asserted offsets as build-time
-    writeAtomically(out, bytes);
-    writeStamp(out, stamp);
+    File tmp = new File(dir, "tmp_" + abi + ".so");
+    writeAtomically(tmp, bytes);
+    // bounds-check every offset before writing (RandomAccessFile "rw")
+    // write replacement into each fixed-length slot, zero-filling the
+    // remainder, and rewrite every length-materializing instruction for
+    // the new length (slot-only patching truncates strings)
+    java.nio.file.Files.move(tmp.toPath(), out.toPath(),
+        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    out.setReadOnly();                  // dynamic linker rejects writable exec
 }
-out.setReadOnly();                 // linker rejects writable exec mappings
+writeStamp(out, stamp);                // stamp is written last
 System.load(out.getAbsolutePath());
 ```
 
@@ -41,19 +51,35 @@ System.load(out.getAbsolutePath());
 - **Cache stamp:** `host|abi|lastUpdateTime:versionCode`. Any change
   (new host, new ABI, app updated) forces re-extraction and re-patching.
 - **Patching:** reuse the exact build-time slot/length-site tables per ABI,
-  with the same byte assertions. Runtime assertion failure must not crash
-  the host app — see fallback.
-- **Read-only:** `setReadOnly()` before `System.load(...)`; a writable
-  executable file is rejected by the linker on newer Android.
+  with the same byte assertions. The runtime variant must assert expected
+  bytes too — without those asserts an offset drift silently corrupts the
+  library. Runtime assertion failure must not crash the host app — see
+  fallback.
+- **Read-only:** `setReadOnly()` before the final load; the linker
+  rejects writable executable mappings on newer Android.
+- **Stamp order:** write the cache stamp only after the file is final
+  (moved, read-only). A stale stamp with a deleted file forces a
+  rebuild.
 - **Fallback:** wrap the whole custom path in `try/catch (Throwable)`;
-  on any failure call `System.loadLibrary(...)`. The host app must start.
-- **Timing:** a changed host takes effect on the next WARP/app start.
+  on any failure call `System.loadLibrary("native")`. The host app must
+  start.
+- **Idempotent/single-flight:** guard the load with a synchronized flag
+  and an already-loaded marker; loading a library twice fails.
+- **Timing:** a changed host takes effect on the next process start.
   Say so in the settings UI; do not attempt hot-reload of a loaded library.
+- **Bounds checks:** every offset used must be range-checked before the
+  write; an out-of-range offset must throw, never write.
+- **Equal-length replacements:** when replacing whole strings (no slot
+  tables exist), replacement must be exactly the same length as the
+  original, or all later offsets move. Assert the match count first;
+  a unique-match requirement applies.
 
 ## Pitfalls
 
-- Loading the same `.so` name twice (once via `loadLibrary`, once via
-  absolute path) — the NOP in `<init>` exists to prevent exactly this.
+- Loading the same `.so` name twice (once via the stock
+  `System.loadLibrary` call, once via an absolute-path load) — the build-time
+  patch reroutes the stock call through the wrapper, so only one load path
+  executes.
 - Split APKs: the library may live in a config split, hence
   `splitSourceDirs` in the extraction loop.
 - SELinux/app-data rules: only `getFilesDir()` (app-private) is loadable;

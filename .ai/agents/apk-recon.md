@@ -123,7 +123,10 @@ string search.
      `attest`, `pairip`, `licensecheck`, `com.android.vending.CHECK_LICENSE`.
    - **Firebase App Check** - `appcheck`, `AppCheckProvider`,
      `PlayIntegrityAppCheckProvider`, `firebase-appcheck`, debug-provider
-     strings. When App Check token verification is server-side, a
+     strings. Also check for `google-services.json` in the APK, the
+     `X-Firebase-AppCheck` HTTP header, and App Check challenge calls.
+     When App Check attestation is verified by the backend against the
+     original signing certificate, the app is PASS-ROOTONLY: a
      non-root re-signed build fails login/API even if the client gate is
      stubbed (see verdict below).
    - **Native `.so` patch targets** - `lib/<abi>/*.so` entries from
@@ -176,7 +179,7 @@ string search.
 - Root / Frida / emulator: <evidence or none found>
 - Play Integrity / PairIP: <evidence or none found>
 - Firebase App Check: <evidence or none found>
-- Integrity verdict: local-cert | client-gate | server-verdict — Root Mount required: yes | no | unknown
+- Integrity verdict: local-cert | client-gate | server-verdict | PASS-ROOTONLY (Root Mount required: yes | no | unknown)
 - SSL / certificate pinning: <evidence or none found>
 
 ## Native targets

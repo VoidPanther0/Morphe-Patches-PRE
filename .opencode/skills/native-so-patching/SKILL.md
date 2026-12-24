@@ -13,7 +13,7 @@ this skill is for plain native libraries loaded with `System.loadLibrary`.
 ## Detection signals
 
 - `lib/<abi>/*.so` whose strings contain hosts, endpoints or feature gates
-  (`strings lib/<abi>/libfoo.so | rg -i 'masque|cloudflare|host'`)
+  (e.g. `strings lib/<abi>/libnative.so | rg -i 'example\\.com|host|api'`)
 - A `System.loadLibrary("<name>")` call site with no matching managed logic
 - TLS/SNI behaviour that smali cannot explain (custom Go/Rust networking
   stack inside the `.so`)
@@ -23,12 +23,12 @@ this skill is for plain native libraries loaded with `System.loadLibrary`.
 | Layer | When | Mechanism |
 |---|---|---|
 | Build-time (default) | Fixed replacement value is enough | Patch `.so` bytes inside the APK at patch time via `resourceFile(...)` |
-| Runtime | User must change the value without re-patching | NOP the `loadLibrary` call, load a copied+patched `.so` from app-private storage via the extension |
+| Runtime | User must change the value without re-patching | Reroute the stock `loadLibrary` call to an extension `loadLibrary(Context)` wrapper that loads a copied+patched `.so` from app-private storage |
 
-Worked example behind both layers: `1.1.1.1` / WARP `libwarp_mobile.so`
-SNI replacement (`toidicakhia/morphe-app-patches`,
-`cloudflare/warp/BypassSniCensorshipPatch.kt` +
-extension `warp/WarpSniRuntime.java`).
+Canonical use case for both layers: replacing embedded SNI/host strings in
+a native networking library (`libnative.so` in `com.example.app`), where a
+fixed replacement ships as the build-time default and an optional
+settings-UI host activates the runtime layer.
 
 ## Non-negotiable rules
 

@@ -158,8 +158,9 @@ checks are routinely conflated; only the first two are client-patchable:
 Cheap detection (evidence, not guesses):
 
 ```bash
-strings "<apk>" | rg -i 'appcheck|integrity|attest|play.?integrity|firebase.*app.?check'
+strings "<apk>" | rg -i 'appcheck|integrity|attest|play.?integrity|firebase.*app.?check|google-services'
 rg -n -i 'AppCheck|IntegrityManager|SafetyNetClient' workspace/<app>/jadx/sources -g '*.java'
+unzip -l "<apk>" | rg -i 'google-services\.json|X-Firebase-AppCheck'
 ```
 
 Record in the target report: mechanism class, evidence strings/files,
@@ -168,10 +169,20 @@ on a re-signed build (login error text, `403` host) when observed.
 Firebase cert spoofing (original SHA-1 in `X-Android-Cert`) is a separate
 client-side fix from App Check verdicts — record both independently.
 
-Observed server-verdict symptom (AL-SMILEPATCH issue tracker): guest and
-account login both refused with a generic "update Google Play services /
-try later" error after re-signing; signature spoofing, install-source
-spoofing and MicroG were all tried and failed. Client-side token hooks do
+Firebase App Check detection (generic signals): `google-services.json`
+in the APK, `FirebaseAppCheck` / `AppCheckProviderFactory` /
+`PlayIntegrityAppCheckProvider` classes or strings, the
+`X-Firebase-AppCheck` HTTP header, or App Check challenge calls.
+When App Check attestation is verified by the backend against the
+original signing certificate, the app is **PASS-ROOTONLY**: a re-signed
+non-root install fails attestation (login/API only, no crash); the working
+configuration is Morphe Root Mount. A client-side token hook cannot fix
+a server-bound App Check verdict.
+
+Observed server-verdict symptom: guest and account login both refused
+with a generic "update Google Play services / try later" error after
+re-signing; signature spoofing, install-source spoofing and MicroG were
+all tried and failed. Client-side token hooks do
 not help — the server validates the cert digest inside the attestation.
 Nothing in `patches-list.json` compatibility encodes a root requirement;
 the recon verdict is the only place it is recorded.
