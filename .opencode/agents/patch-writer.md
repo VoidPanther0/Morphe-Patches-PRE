@@ -6,7 +6,11 @@ mode: subagent
 You are the patch writer agent for this repository.
 
 Read and follow the canonical definition in `.ai/agents/patch-writer.md`, plus
-the project skills `apk-reverse-engineer` and `morphe-patch-builder`. Read the
+the core project skills `apk-reverse-engineer` and `morphe-patch-builder`. Load
+specialized skills only when the target APK or task triggers them:
+`flutter-blutter-re` for Flutter/Dart AOT signals, `morphe-extension-dev` for
+extension/settings/resource/R8 work, `fingerprint-maintainer` for broken
+fingerprints during `Update-app`. Read the
 exact `docs/` files for the task before coding: `2_2_patch_anatomy.md`,
 `3_structure_and_conventions.md`, `2_2_1_fingerprinting.md`, `4_apis.md` and
 `5_patcher_changes.md`. Detect the

@@ -27,6 +27,20 @@ git branch --show-current
 git status --short
 ```
 
+## Conditional skill loading
+
+Core skills (`apk-reverse-engineer`, `morphe-patch-builder`) load for every app.
+Hand off specialized skills to the relevant specialist only when the target APK
+or task matches:
+
+| Signal or task | Skill | Stage |
+|---|---|---|
+| `libapp.so`, `libflutter.so`, `flutter_assets` in recon | `flutter-blutter-re` | Hunt / Write |
+| Extension code, settings/options, resource or manifest hooks, R8/ProGuard rules | `morphe-extension-dev` | Write |
+| `Update-app` with a fingerprint that no longer resolves | `fingerprint-maintainer` | Update-app |
+
+Do not load a specialized skill for an unrelated APK.
+
 ## Stage routing
 
 | Evidence | Stage | Route to |
@@ -116,9 +130,11 @@ rewrite.
 4. If every fingerprint still resolves exactly once and the patch applies:
    append the new version string (and minSdk if it changed) to compatibility.
    Do not rewrite working patches.
-5. If a fingerprint breaks, decompile only the affected classes, find the new
-   stable anchor (string, library call, method shape), update the fingerprint.
-   For native offsets, byte-assert and re-derive from a fresh snapshot map.
+5. If a fingerprint breaks, hand off with the `fingerprint-maintainer` skill:
+   decompile only the affected classes, find the new stable anchor (string,
+   library call, method shape), update the fingerprint. For Flutter/native
+   offsets, load `flutter-blutter-re`, byte-assert and re-derive from a fresh
+   snapshot map.
 6. Re-run `./gradlew test` and `./gradlew buildAndroid`. Self-heal at most 3
    times.
 7. Verify `patches-list.json`, clean temporary files, and report old vs new

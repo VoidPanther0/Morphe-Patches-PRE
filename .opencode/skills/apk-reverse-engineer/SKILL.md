@@ -1,6 +1,6 @@
 ---
 name: APK Reverse Engineer
-description: Use when analyzing an Android APK with apktool or jadx, tracing obfuscated code, or locating the exact class, method and instructions a Morphe patch must target.
+description: Use when analyzing Java/Kotlin Android APK code with apktool or jadx, tracing obfuscated code, or locating the exact class, method and smali instructions a Morphe patch must target.
 ---
 
 # APK Reverse Engineer
@@ -127,21 +127,21 @@ hop at a time. Use `MorpheApp/find-smali-usages-plugin` in Android Studio for
 Find Usages, `Ctrl+B` on a descriptor, Rename and Move. Prefer `rg -l`,
 `--max-count` and `-C 2`/`-C 3`; never paste a whole smali tree into context.
 
-### Non-Java runtimes
+### Non-Java runtime signals
 
-Check these before spending time in smali:
+Check archive entries before spending time in smali. Do not load specialized
+skills unless the target APK shows the matching signal:
 
 | Signal | Runtime | Next step |
 |---|---|---|
-| `libapp.so`, `libflutter.so`, `flutter_assets` | Flutter / Dart AOT | `tools/blutter_stage.py`, blutter, byte-asserted `libapp.so` edits |
-| `assets/index.android.bundle`, `libhermes.so` | React Native / Hermes | `hermes-dec`, length-preserving bundle edits |
-| `libunity.so`, `libil2cpp.so`, `assets/bin/Data` | Unity | Java/mediation gate first, IL2CPP offsets second |
-| `libmono.so` | Unity Mono | managed DLL inspection plus smali |
-| `capacitor.config.json`, `assets/public/`, `com.getcapacitor.*` | Capacitor / Ionic hybrid | inspect the JS bundle, then the native plugin entry points |
-| `lib*.so` with `#version 300 es` | Native / GLSL | extract shader strings, equal-length edits |
+| `libapp.so`, `libflutter.so`, `flutter_assets` | Flutter / Dart AOT | Load `flutter-blutter-re` |
+| `assets/index.android.bundle`, `libhermes.so` | React Native / Hermes | `.ai/steering/07-multi-runtime-patching.md` |
+| `libunity.so`, `libil2cpp.so`, `assets/bin/Data`, `libmono.so` | Unity | `.ai/steering/07-multi-runtime-patching.md` |
+| `capacitor.config.json`, `assets/public/`, `com.getcapacitor.*` | Capacitor / Ionic | JS bundle, then native plugin entry points |
+| `lib*.so` with `#version 300 es` | Native / GLSL | `.ai/steering/07-multi-runtime-patching.md` |
 
-Read `.ai/steering/07-multi-runtime-patching.md`. Native offsets must be
-byte-asserted and pinned to the app version and snapshot/build hash.
+Native offsets must be byte-asserted and pinned to the app version and
+snapshot/build hash.
 
 ### Split APK bundles (APKM / APKS / XAPK)
 

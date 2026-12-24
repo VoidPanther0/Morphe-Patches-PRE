@@ -1,7 +1,8 @@
 # Morphe Patches AI Skills
 
-Two skills for Android APK reverse engineering and Morphe patch development,
-plus the agent definitions and steering notes that use them.
+Two core skills and three specialized skills for Android APK reverse
+engineering and Morphe patch development, plus the agent definitions and
+steering notes that use them.
 
 ## Install into a project
 
@@ -18,8 +19,9 @@ npx github:VoidPanther0/Morphe-Patches-SKILL C:\path\to\project
 ```
 
 It installs `.opencode/`, `.ai/`, `docs/`, `tools/`, `AGENTS.md`,
-`CHANGELOG.md`, `CLAUDE.md` and `GEMINI.md`, then mirrors the workspace where
-each tool looks for it:
+`CHANGELOG.md`, `CLAUDE.md` and `GEMINI.md`, writes
+`.morphe-skill-manifest.json`, then mirrors the workspace where each tool
+looks for it:
 
 | Path | Used by |
 |---|---|
@@ -27,8 +29,9 @@ each tool looks for it:
 | `.ai/agents/`, `.ai/steering/` | Canonical agent definitions and guides |
 | `docs/` | Morphe Patcher reference documentation |
 | `tools/` | Stdlib-only Python helpers for intake, fingerprints, patching, device A/B and verification |
-| `.claude/skills/` | Claude Code |
-| `.claude/agents/` | Claude Code subagents |
+| `.claude/skills/`, `.claude/agents/` | Claude Code |
+| `.agents/skills/` | Codex and Gemini CLI |
+| `.morphe-skill-manifest.json` | Tracks managed files for safe updates |
 
 Omit the target to install into the current directory.
 
@@ -40,8 +43,10 @@ Refresh the managed skill/agent files without touching patch or extension code:
 npx github:VoidPanther0/Morphe-Patches-SKILL --update C:\path\to\project
 ```
 
-`--update` only refreshes entries that already exist. It never adds new files
-and never writes to `patches/` or `extensions/`.
+`--update` uses `.morphe-skill-manifest.json` to refresh managed files and add
+new managed skills and references under `.opencode/`, `.ai/`, `docs/` and
+`tools/`. It skips files it did not install and never writes to `patches/`,
+`extensions/` or user workspaces.
 
 ### Check prerequisites
 
@@ -105,13 +110,18 @@ dry-run APKs are cleaned up automatically. Notes such as `recon.md`,
 
 ## Skills included
 
-| Skill | What it does |
-|---|---|
-| `apk-reverse-engineer` | Decompiles an APK, traces obfuscated code and finds the exact class, method and smali instructions a patch must target. |
-| `morphe-patch-builder` | Writes Morphe 2.9.0 fingerprints and Kotlin patches, extension hooks and compatibility constants. |
+| Skill | Scope | What it does |
+|---|---|---|
+| `apk-reverse-engineer` | Core | Decompiles Java/Kotlin APK code, traces obfuscated code and finds the exact class, method and smali instructions a patch must target. |
+| `morphe-patch-builder` | Core | Writes Morphe 2.9.0 fingerprints, Kotlin patches, bytecode hooks and compatibility constants. |
+| `flutter-blutter-re` | Specialized | Blutter staging, Dart snapshot analysis and byte-asserted ARM64 native patching when `libapp.so` / `libflutter.so` / `flutter_assets` are detected. |
+| `morphe-extension-dev` | Specialized | Kotlin/Java extensions, settings and resource hooks, and R8/ProGuard keep rules. |
+| `fingerprint-maintainer` | Specialized | Fast re-anchoring of broken fingerprints during `Update-app`. |
 
-Both live in `.opencode/skills/<skill>/SKILL.md` and reference the docs in
-`docs/` for Morphe Patcher APIs, fingerprinting and conventions.
+Each lives in `.opencode/skills/<skill>/SKILL.md` (specialized skills also have
+`references/`) and is mirrored to `.claude/skills/` and `.agents/skills/`.
+Core skills load for every app; specialized skills load only when the target
+APK or task triggers them.
 
 ## Requirements
 

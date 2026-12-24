@@ -21,6 +21,17 @@ stable fingerprint.
 
 Shell, file read/write, `rg`, smali inspection, cross-referencing.
 
+## Conditional skills
+
+Core Java/Kotlin smali hunting uses `apk-reverse-engineer`. Load a specialized
+skill only when the target APK or task shows the trigger:
+
+- `libapp.so`, `libflutter.so` or `flutter_assets` in recon -> `flutter-blutter-re`
+  (blutter staging, Dart snapshot analysis, ARM64 byte evidence).
+- `Update-app` with a broken existing fingerprint -> `fingerprint-maintainer`.
+
+Do not load Flutter or fingerprint-update skills for a plain Java/Kotlin target.
+
 ## Feasibility gate
 
 Classify the feature before writing target notes. Stop at the first class that
@@ -74,9 +85,11 @@ Trigger: `Update-app: <app-name> <new-apk-path>`.
 3. Run the existing fingerprints and smoke tests against the new APK first.
 4. If every fingerprint resolves exactly once, report "compatibility-only
    update" and hand off to `patch-writer` to append the version.
-5. If a fingerprint breaks, decompile only the classes it touches. Re-anchor on
-   stable strings, library calls or method shape. Never pin an obfuscated name.
-6. For native targets, re-run the snapshot map and byte-assert every offset.
+5. If a fingerprint breaks, load `fingerprint-maintainer`, decompile only the
+   classes it touches and re-anchor on stable strings, library calls or method
+   shape. Never pin an obfuscated name.
+6. For Flutter/native targets, load `flutter-blutter-re`, re-run the snapshot
+   map and byte-assert every offset.
 7. Write the old-vs-new evidence into `targets.md` and hand off for
    `./gradlew test` and `./gradlew buildAndroid`.
 

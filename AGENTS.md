@@ -117,24 +117,30 @@ Update-app: <app-name> <new-apk-path>
 2. Run existing fingerprints and smoke tests against the new APK first.
 3. If all resolve, append the new version (and minSdk if changed) to
    compatibility only. Do not rewrite working patches.
-4. If a fingerprint breaks, decompile only the affected classes, re-anchor from
-   stable evidence, byte-assert native offsets, then run `./gradlew test` and
-   `./gradlew buildAndroid`.
+4. If a fingerprint breaks, load `fingerprint-maintainer`; decompile only the
+   affected classes, re-anchor from stable evidence, byte-assert native offsets
+   (load `flutter-blutter-re` for Flutter targets), then run `./gradlew test`
+   and `./gradlew buildAndroid`.
 5. Clean temporary files and report what changed and what did not.
 
-## Mandatory skills
+## Skills
 
-Load the matching project skill before starting the task:
+Core skills load for every target APK; specialized skills load only when the
+target APK or task shows the matching trigger:
 
-| Task | Skill ID |
-|---|---|
-| Analyze an APK, decompile with apktool or jadx, trace code, find a target method | `apk-reverse-engineer` |
-| Create or change `Fingerprints.kt`, a patch file, compatibility constants, extension hooks, or build patches | `morphe-patch-builder` |
+| Scope | Skill ID | Load when |
+|---|---|---|
+| Core | `apk-reverse-engineer` | Analyze Java/Kotlin APK code with apktool or jadx, trace smali, find a target method |
+| Core | `morphe-patch-builder` | Create or change `Fingerprints.kt`, a patch file, compatibility constants or bytecode hooks |
+| Specialized | `flutter-blutter-re` | Recon detects `libapp.so`, `libflutter.so` or `flutter_assets` (Dart snapshot / ARM64 native patching) |
+| Specialized | `morphe-extension-dev` | Patch needs Kotlin/Java extension code, settings/options, resource or manifest hooks, or R8/ProGuard keep rules |
+| Specialized | `fingerprint-maintainer` | `Update-app` finds a broken fingerprint that must be re-anchored for a new APK version |
 
-Skills live in `.opencode/skills/`. Load them with the `skill` tool. They are
-required instructions, not optional reading. If a skill conflicts with this
-file, the safety, secrets and release rules in this file win. Otherwise the
-skill's Morphe API guidance wins.
+Skills live in `.opencode/skills/<skill>/` with `SKILL.md` and `references/`.
+Load them with the `skill` tool. Core skills are required instructions, not
+optional reading; specialized skills are not loaded for unrelated apps. If a
+skill conflicts with this file, the safety, secrets and release rules in this
+file win. Otherwise the skill's Morphe API guidance wins.
 
 ## Source of truth
 
@@ -161,9 +167,10 @@ Before writing patch code, read the exact docs for the task:
 
 For the official MorpheApp tooling, also read
 `.ai/steering/06-morphe-ecosystem-tools.md` (patches library, ARSCLib,
-find-smali-usages-plugin, morphe-desktop). For non-Java apps read
-`.ai/steering/07-multi-runtime-patching.md`; for options, SDK hooks and manifest
-surgery read `.ai/steering/08-advanced-patch-patterns.md`.
+find-smali-usages-plugin, morphe-desktop). For Flutter apps load
+`flutter-blutter-re` and read `.ai/steering/07-multi-runtime-patching.md`; for
+options, SDK hooks and manifest surgery load `morphe-extension-dev` and read
+`.ai/steering/08-advanced-patch-patterns.md`.
 
 `bytecodePatch`, `resourcePatch` and `rawResourcePatch` are legacy names; new
 code uses `patch { }`. `hexPatch` is not in the 2.9.0 unified API index. Verify
@@ -370,7 +377,7 @@ These come from `README.md` and `.releaserc`:
 
 ## Definition of done
 
-- [ ] Required skill loaded.
+- [ ] Core skills and matching conditional skills loaded.
 - [ ] Relevant `docs/` pages read.
 - [ ] Target method confirmed with evidence.
 - [ ] Fingerprint matches the intended method.

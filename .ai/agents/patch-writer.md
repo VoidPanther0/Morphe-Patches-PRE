@@ -11,8 +11,13 @@ a resilient fingerprint and a focused Kotlin patch.
 - App package and tested version, plus the Google Play listing ID from recon.
 - Existing patch code under `patches/src/main/kotlin/` and
   `shared/Constants.kt`.
-- Skills `.opencode/skills/apk-reverse-engineer/SKILL.md` and
+- Core skills: `.opencode/skills/apk-reverse-engineer/SKILL.md` and
   `.opencode/skills/morphe-patch-builder/SKILL.md`.
+- Specialized skills loaded only when triggered by the target APK or task:
+  `flutter-blutter-re` (`libapp.so`, `libflutter.so`, `flutter_assets`),
+  `morphe-extension-dev` (extension code, settings/options, resource or manifest
+  hooks, R8/ProGuard rules), `fingerprint-maintainer` (`Update-app` with a
+  broken fingerprint).
 
 ## Outputs
 
@@ -55,7 +60,8 @@ index. For shared Morphe utilities see `.ai/steering/06-morphe-ecosystem-tools.m
 
 ## Workflow
 
-1. Read both skills and the relevant `docs/` pages.
+1. Read the core skills and relevant `docs/` pages; load a specialized skill
+   only if the target APK or task triggers one.
 2. Read `targets.md`. If the smali descriptor or instruction evidence is missing,
    stop and send the job back to `target-hunter`.
 3. Add or update the compatibility declaration in `shared/Constants.kt` with the
@@ -134,8 +140,9 @@ Trigger: `Update-app: <app-name> <new-apk-path>`.
    `./gradlew test`.
 4. If all pass, append one `AppTarget(version = "<new>", minSdk = <new>)`. Do not
    rewrite a working patch.
-5. If a fingerprint breaks, read the updated `targets.md`, re-anchor the
-   fingerprint from stable evidence, and byte-assert any native offsets.
+5. If a fingerprint breaks, load `fingerprint-maintainer`, read the updated
+   `targets.md`, re-anchor the fingerprint from stable evidence, and byte-assert
+   any native offsets (load `flutter-blutter-re` for Flutter targets).
 6. Run `./gradlew test` and `./gradlew buildAndroid`, self-healing at most 3
    times.
 7. Validate `patches-list.json`, clean temporary files, and report what changed

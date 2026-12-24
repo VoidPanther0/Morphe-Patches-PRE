@@ -12,12 +12,19 @@ const positional = args.filter((arg) => !arg.startsWith("-"));
 const target = path.resolve(positional[0] || ".");
 const knownFlags = new Set(["--help", "-h", "--update", "--doctor"]);
 
+const MANIFEST = ".morphe-skill-manifest.json";
+// Only these managed roots and top-level instruction files are ever written.
+// patches/, extensions/, analysis/, workspace/, bin/ and scripts/ are off-limits.
+const managedRoots = [".opencode", ".ai", "docs", "tools"];
+const topFiles = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "CHANGELOG.md"];
+const mirrorDirs = [".claude", ".agents"];
+
 function help() {
   console.log(`Morphe Patches Skill
 
 Usage:
   morphe-skills [target]            Install the workspace into target (default: .)
-  morphe-skills --update [target]   Refresh managed skill/agent files in an existing project
+  morphe-skills --update [target]   Refresh managed files and add new skills in an existing project
   morphe-skills --doctor [target]   Check Node, Java, morphe-cli.jar, jadx, apktool, adb and python
   morphe-skills --help             Show this help
 
@@ -26,8 +33,10 @@ Examples:
   npx github:VoidPanther0/Morphe-Patches-SKILL --update ./my-app
   npx github:VoidPanther0/Morphe-Patches-SKILL --doctor ./my-app
 
-Modes are exclusive. --update only refreshes entries that already exist, so it
-never adds files or overwrites the project's patch and extension code.`);
+Modes are exclusive. A manifest (${MANIFEST}) tracks managed files so --update
+can add new managed skills and references safely, skip user-owned files, and
+never touch patches/, extensions/ or user workspaces. Skills are mirrored to
+.claude/skills/ and .agents/skills/.`);
 }
 
 function fail(message) {
@@ -35,53 +44,101 @@ function fail(message) {
   process.exit(1);
 }
 
-// Remove first: cpSync refuses to overwrite an existing symlink with a
-// directory (ERR_FS_CP_DIR_TO_NON_DIR), even with force: true.
-const copy = (from, to) => {
-  fs.rmSync(to, { recursive: true, force: true });
-  fs.cpSync(from, to, { recursive: true, force: true });
-};
+const posix = (rel) => rel.split(path.sep).join("/");
+const resolve = (base, rel) => path.join(base, ...rel.split("/"));
 
-const entries = [
-  ".opencode",
-  ".ai",
-  "docs",
-  "tools",
-  "AGENTS.md",
-  "CHANGELOG.md",
-  "CLAUDE.md",
-  "GEMINI.md",
-];
+function writeFile(dest, source) {
+  // Remove first: cpSync/copyFileSync refuses to overwrite a symlink reliably.
+  fs.rmSync(dest, { force: true });
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (source.content !== undefined) {
+    fs.writeFileSync(dest, source.content);
+  } else {
+    fs.copyFileSync(source.from, dest);
+  }
+}
 
-function mirrorClaude(target, force) {
-  // .opencode is the workspace. Claude Code reads .claude, so mirror the same
-  // skills there and adapt the agent frontmatter to its format.
-  const claude = path.join(target, ".claude");
-  if (!force && !fs.existsSync(claude)) return;
+function walk(dir, prefix, desired) {
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    const full = path.join(dir, name);
+    const rel = `${prefix}/${name}`;
+    if (fs.statSync(full).isDirectory()) {
+      walk(full, rel, desired);
+    } else {
+      desired.set(posix(rel), { from: full });
+    }
+  }
+}
+
+function claudeAgent(text, name) {
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) return null;
+  const description = (match[1].match(/^description:\s*(.+)$/m) || [])[1] || "";
+  return `---\nname: ${name}\ndescription: ${description}\n---\n\n${match[2]}`;
+}
+
+// Map every file the installer is allowed to manage, including mirrors.
+function desiredFiles() {
+  const desired = new Map();
+  for (const name of topFiles) {
+    const from = path.join(root, name);
+    if (fs.existsSync(from) && fs.statSync(from).isFile()) {
+      desired.set(name, { from });
+    }
+  }
+  for (const entry of managedRoots) {
+    walk(path.join(root, entry), entry, desired);
+  }
+
   const skills = path.join(root, ".opencode", "skills");
-  const agents = path.join(root, ".opencode", "agents");
   if (fs.existsSync(skills)) {
     for (const skill of fs.readdirSync(skills)) {
-      const dest = path.join(claude, "skills", skill);
-      try {
-        copy(path.join(skills, skill), dest);
-      } catch (error) {
-        console.warn(`  skipped .claude/skills/${skill}: ${error.message}`);
+      const dir = path.join(skills, skill);
+      if (!fs.statSync(dir).isDirectory()) continue;
+      for (const mirror of mirrorDirs) {
+        walk(dir, `${mirror}/skills/${skill}`, desired);
       }
     }
   }
+
+  const agents = path.join(root, ".opencode", "agents");
   if (fs.existsSync(agents)) {
     for (const file of fs.readdirSync(agents).filter((f) => f.endsWith(".md"))) {
-      const text = fs.readFileSync(path.join(agents, file), "utf8");
-      const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-      if (!match) continue;
-      const description = (match[1].match(/^description:\s*(.+)$/m) || [])[1] || "";
-      const name = path.basename(file, ".md");
-      const content = `---\nname: ${name}\ndescription: ${description}\n---\n\n${match[2]}`;
-      fs.mkdirSync(path.join(claude, "agents"), { recursive: true });
-      fs.writeFileSync(path.join(claude, "agents", file), content);
+      const content = claudeAgent(
+        fs.readFileSync(path.join(agents, file), "utf8"),
+        path.basename(file, ".md"),
+      );
+      if (content) desired.set(`.claude/agents/${file}`, { content });
     }
   }
+  return desired;
+}
+
+function readManifest(target) {
+  const file = resolve(target, MANIFEST);
+  if (!fs.existsSync(file)) return null;
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (data.version !== 1 || !Array.isArray(data.managed)) return null;
+    return {
+      managed: new Set(data.managed),
+      userOwned: new Set(Array.isArray(data.userOwned) ? data.userOwned : []),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeManifest(target, state) {
+  const data = {
+    version: 1,
+    managed: [...state.managed].sort(),
+    userOwned: [...state.userOwned].sort(),
+  };
+  const file = resolve(target, MANIFEST);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 
 function install(target, update) {
@@ -90,32 +147,53 @@ function install(target, update) {
   }
   fs.mkdirSync(target, { recursive: true });
 
-  const selected = update
-    ? entries.filter((entry) => fs.existsSync(path.join(target, entry)))
-    : entries;
-  if (update && selected.length === 0) {
+  const desired = desiredFiles();
+  let state = readManifest(target);
+  const legacy = update && !state;
+  if (!state) {
+    state = { managed: new Set(), userOwned: new Set() };
+    // Bootstrap an install made by an older CLI: existing managed files stay
+    // refreshable; everything else is left untouched.
+    if (legacy) {
+      for (const rel of desired.keys()) {
+        if (fs.existsSync(resolve(target, rel))) state.managed.add(rel);
+      }
+    }
+  }
+  if (update && state.managed.size === 0) {
     fail(`Nothing to update in ${target}. Run the installer first.`);
   }
 
-  let updated = false;
-  for (const entry of selected) {
-    const dest = path.join(target, entry);
-    if (fs.existsSync(dest)) updated = true;
-    try {
-      copy(path.join(root, entry), dest);
-    } catch (error) {
-      console.warn(`  skipped ${entry}: ${error.message}`);
+  let added = 0;
+  let refreshed = 0;
+  for (const [rel, source] of desired) {
+    if (state.userOwned.has(rel)) continue;
+    const dest = resolve(target, rel);
+    if (state.managed.has(rel)) {
+      // Respect an intentional deletion of a managed file.
+      if (fs.existsSync(dest)) {
+        writeFile(dest, source);
+        refreshed++;
+      }
+      continue;
     }
+    if (fs.existsSync(dest)) {
+      // Pre-existing file we did not install: never overwrite it.
+      state.userOwned.add(rel);
+      continue;
+    }
+    writeFile(dest, source);
+    state.managed.add(rel);
+    added++;
   }
-  mirrorClaude(target, !update);
+  writeManifest(target, state);
 
   console.log(
-    `${update || updated ? "Update successful" : "Install successful"} in ${target}`,
+    `${update || refreshed ? "Update successful" : "Install successful"} in ${target}`,
   );
-  console.log(`  ${selected.join(", ")}`);
-  if (!update || fs.existsSync(path.join(target, ".claude"))) {
-    console.log("  .claude/agents, .claude/skills (Claude Code)");
-  }
+  console.log(`  managed: ${state.managed.size} files (+${added} new, ${refreshed} refreshed)`);
+  console.log(`  mirrors: .claude/skills, .agents/skills (Claude Code, Codex, Gemini CLI)`);
+  console.log(`  manifest: ${MANIFEST}`);
 }
 
 function commandVersion(command, args) {

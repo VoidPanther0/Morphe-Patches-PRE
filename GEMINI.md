@@ -44,10 +44,16 @@ non-empty, and validate `patches-list.json` metadata.
 | Write fingerprints and patches | [patch-writer](.ai/agents/patch-writer.md) |
 | Build, patch, install and verify | [patch-deployer](.ai/agents/patch-deployer.md) |
 
-Load the matching skill before the task:
+Load core skills for every target APK, and specialized skills only when the
+target APK or task matches the trigger:
 
-- `apk-reverse-engineer` for APK analysis and target hunting.
-- `morphe-patch-builder` for Morphe Kotlin patch work.
+| Scope | Skill | Load when |
+|---|---|---|
+| Core | `apk-reverse-engineer` | Java/Kotlin APK analysis and smali target hunting |
+| Core | `morphe-patch-builder` | Morphe 2.9.0 Kotlin patch and fingerprint work |
+| Specialized | `flutter-blutter-re` | Recon detects `libapp.so`, `libflutter.so` or `flutter_assets` |
+| Specialized | `morphe-extension-dev` | Extension code, settings/options, resource or manifest hooks, R8/ProGuard rules |
+| Specialized | `fingerprint-maintainer` | `Update-app` breaks an existing fingerprint |
 
 Read the referenced agent file before acting. It contains the workflow,
 outputs and handoff contract.

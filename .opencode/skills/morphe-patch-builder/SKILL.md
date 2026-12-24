@@ -1,6 +1,6 @@
 ---
 name: Morphe Patch Builder
-description: Use when creating or changing Morphe patches in this repository: Fingerprints.kt, patch files, compatibility constants, extension hooks, or verifying with ./gradlew buildAndroid.
+description: Use when creating or changing core Java/Kotlin Morphe 2.9.0 patches in this repository: Fingerprints.kt, patch files, compatibility constants, bytecode hooks, or verifying with ./gradlew buildAndroid.
 ---
 
 # Morphe Patch Builder
@@ -144,60 +144,21 @@ compiled Android resources and `resources.arsc`. Docs: `docs/4_apis.md`.
 - Always close XML documents (`use`), keep the diff minimal, and never edit
   binary `resources.arsc` by hand.
 
-## Multi-runtime apps
+## Specialized skills (load only when relevant)
 
-Identify the runtime before choosing a patch technique. Read
-`.ai/steering/07-multi-runtime-patching.md` for the full playbook.
+- Flutter / Dart AOT signals (`libapp.so`, `libflutter.so`, `flutter_assets`):
+  load `flutter-blutter-re` for blutter staging, snapshot analysis and ARM64
+  byte patches.
+- Runtime extension code, settings/options, resource and manifest hooks, or
+  R8/ProGuard keep rules: load `morphe-extension-dev`.
+- Broken fingerprints during `Update-app`: load `fingerprint-maintainer`.
 
-| Signal | Runtime | Approach |
-|---|---|---|
-| `libapp.so`, `libflutter.so`, `flutter_assets` | Flutter / Dart AOT | blutter map, byte-asserted `libapp.so` edits |
-| `assets/index.android.bundle`, `libhermes.so` | React Native / Hermes | hermes-dec, length-preserving bundle edits, recompute SHA-1 |
-| `libunity.so`, `libil2cpp.so`, `assets/bin/Data` | Unity | gate the Java/mediation layer first; IL2CPP offsets are build-pinned |
-| `libmono.so` | Unity Mono | managed DLL inspection plus smali |
-| embedded `#version 300 es` strings | Native / GLSL | equal-length shader or branch edit in the `.so` |
-| `classes*.dex` only | Java/Kotlin | smali fingerprints |
-
-Flutter rules:
-
-- Confirm a blutter `addr` is the `libapp.so` file offset by checking the
-  AArch64 prologue once per snapshot.
-- `tbz wN, #bit, target` -> `b target` forces a skip; `b.ge target` -> `b target`
-  forces the taken path. Recompute the branch offset.
-- Swap Dart object-pool `true`/`false` slots only after byte-asserting the load.
-- Equal-length host string rewrites only. A different length moves every later
-  offset.
-- Pin the app version, Dart version and snapshot hash. Fail loudly and tell the
-  next person to re-run blutter.
-- Never `nop` a conditional without reading its fall-through target.
-
-PairIP, Hermes, Unity, native and GLSL details are in the steering guide.
-
-## Options, SDK hooks and manifest surgery
-
-Read `.ai/steering/08-advanced-patch-patterns.md`.
-
-- Options: `booleanOption`, `stringOption` and `intOption` take `title`,
-  `default`, `key`, `description` and optional `values`. Validate input and warn
-  on bad values. Use `listOption` only when the patcher version documents it.
-- SDK init: match all overloads, stub only `void` methods with a body, count the
-  edits, warn on zero.
-- Warn for optional misses. Throw `PatchException` when continuing would produce
-  a broken or misleading APK.
-- Manifest: `resourceXml("AndroidManifest.xml").use { ... }`; remove
-  permissions/activities/providers by exact name or deliberate suffix; iterate
-  backwards when removing; log the count.
-- Universal overlay: patch-time discovery + extension runtime; inject
-  `Application.onCreate`, or an Activity fallback after `invoke-super`; isolate
-  module failures.
-- GMS/MicroG: use existing helpers, make package/Activity configurable, and do
-  not fake signatures the server verifies.
-
-Related guides: `.ai/steering/09-app-patching-recipes.md` (signature, MicroG,
-settings, AMOLED), `.ai/steering/10-automated-smoke-testing.md` (Gradle smoke
-tests), `.ai/steering/11-modern-app-declutter.md` (AI/onboarding/ad-break
-declutter), `.ai/steering/12-regional-and-split-apps.md` (regional and split
-bundles).
+For other non-Java runtimes see `.ai/steering/07-multi-runtime-patching.md`;
+for advanced options, SDK hooks and overlays see
+`.ai/steering/08-advanced-patch-patterns.md` and
+`.ai/steering/10-automated-smoke-testing.md` (Gradle smoke tests),
+`.ai/steering/11-modern-app-declutter.md`,
+`.ai/steering/12-regional-and-split-apps.md`.
 
 ## Project structure
 
@@ -425,24 +386,10 @@ Hook rules:
 
 ### 6. Extension code
 
-Put Java helpers in `extensions/extension/src/main/java/<group-path>/extension/`
-and reference them from a patch with `extendWith("extensions/extension.mpe")`.
-
-```java
-package <root-package>.extension;
-
-public class AdsPatch {
-    public static boolean shouldShowAds(boolean original) {
-        return false;
-    }
-}
-```
-
-- Extension code is merged into the patched app before the patch runs.
-- Call it from smali with the full descriptor:
-  `L<group-path>/extension/AdsPatch;->shouldShowAds(Z)Z`.
-- Keep the patch small. Move branching, state and multi-class logic here.
-- Do not use extension code for a constant that `returnEarly()` already handles.
+When a hook needs runtime logic beyond a constant override, load
+`morphe-extension-dev` and put the Java/Kotlin helper in
+`extensions/extension/src/main/java/<group-path>/extension/`, referenced via
+`extendWith("extensions/extension.mpe")`.
 
 ### 7. Verify
 
@@ -458,7 +405,8 @@ public class AdsPatch {
 - Use `--validate` with the Morphe Desktop CLI for extra checks. It requires
   every fingerprint to match one method, checks `minSdk`, and logs slow work.
 - If a fingerprint does not match, re-check the target report. Do not weaken
-  the fingerprint with obfuscated names.
+  the fingerprint with obfuscated names. For a new app version, load
+  `fingerprint-maintainer`.
 - If the build fails, read the compiler error, fix the source and rerun. Limit:
   3 attempts. Never disable AnimalSniffer or weaken a fingerprint to pass.
 - If `checkAndroidApi` fails, replace the unavailable API or move the logic into

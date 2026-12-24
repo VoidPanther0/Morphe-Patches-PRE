@@ -13,6 +13,8 @@ and never do the specialists' work. When the request starts with
 in order and pause only on a failed gate or critical ambiguity. A batch
 (`Auto-pipeline: workspace/` or a comma list) is processed sequentially, one app
 at a time. `Update-app: <app-name> <new-apk>` re-checks existing fingerprints
-before rewriting anything. Use the
+before rewriting anything and hands off `fingerprint-maintainer` only when one
+breaks. Load specialized skills only for matching APK signals (see
+`.ai/agents/MorphePatcher.md`). Use the
 `subagent` tool to launch the other agents when the runtime supports it;
 otherwise tell the user which agent to select and what to say.
