@@ -50,7 +50,9 @@ const resolve = (base, rel) => path.join(base, ...rel.split("/"));
 
 const contentOf = (source) =>
   source.content !== undefined ? Buffer.from(source.content) : fs.readFileSync(source.from);
-const hashOf = (data) => crypto.createHash("sha256").update(data).digest("hex");
+// Ignore CRLF/LF differences: Git on Windows rewrites line endings.
+const hashOf = (data) =>
+  crypto.createHash("sha256").update(data.toString("utf8").replace(/\r\n/g, "\n")).digest("hex");
 
 function writeFile(dest, source) {
   // Write a temp file first so a failed copy never destroys the old one.
@@ -59,6 +61,7 @@ function writeFile(dest, source) {
   const temp = `${dest}.${process.pid}.tmp`;
   try {
     fs.writeFileSync(temp, contentOf(source), { flag: "wx" });
+    if (source.from) fs.chmodSync(temp, fs.statSync(source.from).mode);
     fs.renameSync(temp, dest);
   } finally {
     fs.rmSync(temp, { force: true });
@@ -212,6 +215,9 @@ function install(target, update) {
   if (fs.existsSync(target) && !fs.statSync(target).isDirectory()) {
     fail(`Target is not a directory: ${target}`);
   }
+  if (update && !fs.existsSync(target)) {
+    fail(`Target does not exist: ${target}`);
+  }
   fs.mkdirSync(target, { recursive: true });
 
   const desired = desiredFiles();
@@ -236,57 +242,67 @@ function install(target, update) {
   let removed = 0;
   const kept = [];
   const backedUp = [];
-  for (const [rel, source] of desired) {
-    if (state.userOwned.has(rel)) continue;
-    const dest = resolve(target, rel);
-    const next = hashOf(contentOf(source));
-    if (state.managed.has(rel)) {
-      // Respect an intentional deletion of a managed file.
-      if (!fs.existsSync(dest)) continue;
-      const current = hashOf(fs.readFileSync(dest));
-      if (current !== next) {
-        const previous = state.hashes.get(rel);
-        if (previous && current !== previous) {
-          kept.push(rel);
+  try {
+    for (const [rel, source] of desired) {
+      if (state.userOwned.has(rel)) continue;
+      const dest = resolve(target, rel);
+      const next = hashOf(contentOf(source));
+      if (state.managed.has(rel)) {
+        // Respect an intentional deletion of a managed file.
+        if (!fs.existsSync(dest)) continue;
+        const current = hashOf(fs.readFileSync(dest));
+        if (current !== next) {
+          const previous = state.hashes.get(rel);
+          if (previous && current !== previous) {
+            kept.push(rel);
+            continue;
+          }
+          if (!previous) {
+            // Older manifest: we cannot tell whether the user edited it.
+            backup(dest);
+            backedUp.push(rel);
+          }
+          writeFile(dest, source);
+          refreshed++;
+        }
+      } else if (fs.existsSync(dest)) {
+        if (fs.statSync(dest).isFile() && hashOf(fs.readFileSync(dest)) === next) {
+          // Identical to what we ship: safe to manage from now on.
+          state.managed.add(rel);
+          state.hashes.set(rel, next);
           continue;
         }
-        if (!previous) {
-          // Older manifest: we cannot tell whether the user edited it.
-          backup(dest);
-          backedUp.push(rel);
-        }
-        writeFile(dest, source);
-        refreshed++;
-      }
-    } else if (fs.existsSync(dest)) {
-      // Pre-existing file we did not install: never overwrite it.
-      state.userOwned.add(rel);
-      continue;
-    } else {
-      writeFile(dest, source);
-      state.managed.add(rel);
-      added++;
-    }
-    state.hashes.set(rel, next);
-  }
-
-  // Drop files that no longer ship; delete them only if unmodified.
-  for (const rel of [...state.managed]) {
-    if (desired.has(rel)) continue;
-    const dest = resolve(target, rel);
-    if (fs.existsSync(dest)) {
-      const previous = state.hashes.get(rel);
-      if (previous && removable(target, rel) && hashOf(fs.readFileSync(dest)) === previous) {
-        fs.rmSync(dest);
-        removed++;
+        // Pre-existing file we did not install: never overwrite it.
+        state.userOwned.add(rel);
+        continue;
       } else {
-        kept.push(rel);
+        writeFile(dest, source);
+        state.managed.add(rel);
+        added++;
       }
+      state.hashes.set(rel, next);
     }
-    state.managed.delete(rel);
-    state.hashes.delete(rel);
+
+    // Drop files that no longer ship; delete them only if unmodified.
+    for (const rel of [...state.managed]) {
+      if (desired.has(rel)) continue;
+      const dest = resolve(target, rel);
+      if (fs.existsSync(dest)) {
+        const previous = state.hashes.get(rel);
+        if (previous && removable(target, rel) && hashOf(fs.readFileSync(dest)) === previous) {
+          fs.rmSync(dest);
+          removed++;
+        } else {
+          kept.push(rel);
+        }
+      }
+      state.managed.delete(rel);
+      state.hashes.delete(rel);
+    }
+  } finally {
+    // Record what was written, so a retry can finish the job.
+    writeManifest(target, state);
   }
-  writeManifest(target, state);
 
   console.log(
     `${update ? "Update successful" : "Install successful"} in ${target}`,
@@ -312,6 +328,7 @@ function doctor(target) {
   const [major, minor] = process.versions.node.split(".").map(Number);
   const nodeOk = major > 16 || (major === 16 && minor >= 7);
   const java = commandVersion("java", ["-version"]);
+  const javaMajor = Number((/version "(\d+)/.exec(java || "") || [])[1] || 0);
   const jadx = commandVersion("jadx", ["--version"]);
   const apktool = commandVersion("apktool", ["--version"]);
   const adb = commandVersion("adb", ["version"]);
@@ -326,8 +343,8 @@ function doctor(target) {
     },
     {
       name: "java",
-      ok: Boolean(java),
-      detail: java || "not found (install JDK 21+)",
+      ok: javaMajor >= 21,
+      detail: java ? `${java}${javaMajor >= 21 ? "" : " (need 21 or newer)"}` : "not found (install JDK 21+)",
     },
     {
       name: "morphe-cli",

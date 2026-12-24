@@ -65,3 +65,30 @@ test("rejects conflicting modes and extra targets", () => {
   assert.strictEqual(run("--update", "--doctor").status, 1);
   assert.strictEqual(run(temp(), temp()).status, 1);
 });
+
+test("CRLF line endings are not treated as edits", () => {
+  const dir = installed();
+  const file = path.join(dir, "AGENTS.md");
+  fs.writeFileSync(file, read(file).replace(/\r?\n/g, "\r\n"));
+  assert.doesNotMatch(run("--update", dir).stdout, /kept your version/);
+});
+
+test("lost manifest re-adopts identical files", () => {
+  const dir = installed();
+  fs.rmSync(manifest(dir));
+  assert.strictEqual(run(dir).status, 0);
+  assert.ok(JSON.parse(read(manifest(dir))).managed.includes("AGENTS.md"));
+});
+
+test("failed install still records written files", () => {
+  const dir = temp();
+  fs.writeFileSync(path.join(dir, "tools"), "");
+  assert.strictEqual(run(dir).status, 1);
+  assert.ok(JSON.parse(read(manifest(dir))).managed.includes("AGENTS.md"));
+});
+
+test("update does not create a missing folder", () => {
+  const dir = path.join(temp(), "missing");
+  assert.strictEqual(run("--update", dir).status, 1);
+  assert.ok(!fs.existsSync(dir));
+});
