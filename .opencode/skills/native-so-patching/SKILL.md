@@ -1,0 +1,76 @@
+---
+name: Native SO Patching
+description: Use when recon detects a patch target inside a native .so library (embedded host strings, Go/Rust/C++ networking, loadLibrary call sites) and the patch must do build-time or runtime binary patching of that library.
+---
+
+# Native SO Patching
+
+Load this skill only when the deciding logic or strings live in a native
+library, not in DEX. Java/Kotlin smali work uses `apk-reverse-engineer`;
+Flutter/Dart AOT (`libapp.so` + snapshot) uses `flutter-blutter-re` instead —
+this skill is for plain native libraries loaded with `System.loadLibrary`.
+
+## Detection signals
+
+- `lib/<abi>/*.so` whose strings contain hosts, endpoints or feature gates
+  (`strings lib/<abi>/libfoo.so | rg -i 'masque|cloudflare|host'`)
+- A `System.loadLibrary("<name>")` call site with no matching managed logic
+- TLS/SNI behaviour that smali cannot explain (custom Go/Rust networking
+  stack inside the `.so`)
+
+## Two layers (pick per use case)
+
+| Layer | When | Mechanism |
+|---|---|---|
+| Build-time (default) | Fixed replacement value is enough | Patch `.so` bytes inside the APK at patch time via `resourceFile(...)` |
+| Runtime | User must change the value without re-patching | NOP the `loadLibrary` call, load a copied+patched `.so` from app-private storage via the extension |
+
+Worked example behind both layers: `1.1.1.1` / WARP `libwarp_mobile.so`
+SNI replacement (`toidicakhia/morphe-app-patches`,
+`cloudflare/warp/BypassSniCensorshipPatch.kt` +
+extension `warp/WarpSniRuntime.java`).
+
+## Non-negotiable rules
+
+- Byte-assert every write: expected bytes at offset, exact occurrence count,
+  per ABI. On mismatch throw with app version, `.so` SHA-256, ABI, offset,
+  expected and observed bytes. Never carry an offset across app versions.
+- Replacement strings must fit the **shortest** slot
+  (`MAX_SNI_BYTES` = shortest matched host length) and be NUL-filled to the
+  slot end; rewrite every length immediate that references the string
+  (see `references/build-time-patching.md`).
+- Touch nothing else. In particular leave pinned certificate bytes alone:
+  replacing an SNI host only works when the replacement host is fronted by
+  the same pinned gateway certificate production. Document that constraint
+  in the patch description.
+- Runtime copies must land in app-private storage (`getFilesDir()`), be
+  stamped with `host|abi|sourceLastUpdateTime:versionCode` so a stale copy
+  is rebuilt, be made read-only before `System.load(...)` (the linker
+  rejects writable executable mappings on newer Android), and fall back to
+  plain `System.loadLibrary` on any `Throwable`.
+- Verify the byte-edit APIs in `docs/4_apis.md` (`resourceFile(String,
+  Boolean)`) before coding. Do not invent an API.
+
+## Workflow
+
+1. Recon records ABI list, `.so` SHA-256 per ABI, embedded string offsets
+   and the `loadLibrary` call site (`apk-reverse-engineer`).
+2. Derive slots from the exact build: string offsets in `.rodata` and every
+   code site that materialises the string length, per ABI.
+3. Build-time patches assert-then-write and count the sites; a zero or
+   unexpected count fails the patch, never silently skips.
+4. Runtime variants add the extension loader (load `morphe-extension-dev`)
+   and keep the build-time patch as the shipped default bytes.
+5. Read back the output APK, byte-diff the `.so`, and label static,
+   packaging and runtime results separately.
+
+## References
+
+- `references/build-time-patching.md` - `resourceFile` slot overwrite,
+  NUL-fill, length-immediate rewrites per instruction set, assertion shape.
+- `references/runtime-private-storage.md` - `loadLibrary` NOP, extraction
+  from `sourceDir`/`splitSourceDirs`, cache stamp, read-only load, fallback.
+
+See `.ai/steering/07-multi-runtime-patching.md` for other runtimes and
+`.ai/steering/14-workspace-cleanup.md` for cleanup of staged natives.
+Flutter/Dart snapshot patching stays in `flutter-blutter-re`.

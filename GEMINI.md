@@ -53,6 +53,7 @@ target APK or task matches the trigger:
 | Core | `morphe-patch-builder` | Morphe 2.9.0 Kotlin patch and fingerprint work |
 | Specialized | `flutter-blutter-re` | Recon detects `libapp.so`, `libflutter.so` or `flutter_assets` |
 | Specialized | `morphe-extension-dev` | Extension code, settings/options, resource or manifest hooks, R8/ProGuard rules |
+| Specialized | `native-so-patching` | Plain native `.so` target (embedded hosts, `loadLibrary` site) needing build-time/runtime binary patching |
 | Specialized | `fingerprint-maintainer` | `Update-app` breaks an existing fingerprint |
 
 Read the referenced agent file before acting. It contains the workflow,

@@ -134,6 +134,7 @@ target APK or task shows the matching trigger:
 | Core | `morphe-patch-builder` | Create or change `Fingerprints.kt`, a patch file, compatibility constants or bytecode hooks |
 | Specialized | `flutter-blutter-re` | Recon detects `libapp.so`, `libflutter.so` or `flutter_assets` (Dart snapshot / ARM64 native patching) |
 | Specialized | `morphe-extension-dev` | Patch needs Kotlin/Java extension code, settings/options, resource or manifest hooks, or R8/ProGuard keep rules |
+| Specialized | `native-so-patching` | Recon detects a plain native `.so` target (embedded hosts, `loadLibrary` site, Go/Rust networking) needing build-time or runtime binary patching |
 | Specialized | `fingerprint-maintainer` | `Update-app` finds a broken fingerprint that must be re-anchored for a new APK version |
 
 Skills live in `.opencode/skills/<skill>/` with `SKILL.md` and `references/`.
@@ -170,7 +171,10 @@ For the official MorpheApp tooling, also read
 find-smali-usages-plugin, morphe-desktop). For Flutter apps load
 `flutter-blutter-re` and read `.ai/steering/07-multi-runtime-patching.md`; for
 options, SDK hooks and manifest surgery load `morphe-extension-dev` and read
-`.ai/steering/08-advanced-patch-patterns.md`.
+`.ai/steering/08-advanced-patch-patterns.md`. For plain native `.so` targets
+load `native-so-patching`. Release bundle files (`patches-bundle.json`/`.af`),
+`PATCH_VERIFICATION.md` and add-source metadata are covered in
+`.ai/steering/15-release-bundle-and-verification.md`.
 
 `bytecodePatch`, `resourcePatch` and `rawResourcePatch` are legacy names; new
 code uses `patch { }`. `hexPatch` is not in the 2.9.0 unified API index. Verify

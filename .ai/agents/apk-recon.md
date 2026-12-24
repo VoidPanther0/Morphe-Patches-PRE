@@ -101,7 +101,7 @@ string search.
 6. Detect protections with cheap evidence only.
 
    ```bash
-   strings "<apk>" | rg -i 'pairip|integrity|rootbeer|frida|emulator|signature|packer|jiagu|bangcle|naga'
+   strings "<apk>" | rg -i 'pairip|integrity|appcheck|attest|rootbeer|frida|emulator|signature|packer|jiagu|bangcle|naga'
    unzip -l "<apk>" | rg -i 'libpairip|libjiagu|libshella|libnaga|classes[0-9]*\.dex'
    ```
 
@@ -121,6 +121,28 @@ string search.
      `Build.FINGERPRINT`.
    - **Play Integrity / SafetyNet / PairIP** - `integrity`, `safetynet`,
      `attest`, `pairip`, `licensecheck`, `com.android.vending.CHECK_LICENSE`.
+   - **Firebase App Check** - `appcheck`, `AppCheckProvider`,
+     `PlayIntegrityAppCheckProvider`, `firebase-appcheck`, debug-provider
+     strings. When App Check token verification is server-side, a
+     non-root re-signed build fails login/API even if the client gate is
+     stubbed (see verdict below).
+   - **Native `.so` patch targets** - `lib/<abi>/*.so` entries from
+     `unzip -l`; embedded hosts/endpoints via `strings`; the
+     `System.loadLibrary` site if visible in the manifest/DEX census.
+     Record per ABI: file name, SHA-256, notable string offsets.
+
+   **Mandatory integrity verdict.** Classify, with evidence, which
+   mechanism enforces integrity and record `Root Mount required:
+   yes | no | unknown` in `recon.md`:
+
+   | Mechanism | Meaning |
+   |---|---|
+   | Local cert compare | On-device hash check; patchable on re-signed builds |
+   | Client Integrity/App Check gate | Token requested, failure handled locally; stubbable (MicroG pattern), local path only |
+   | Server verdict | Backend requires `PLAY_RECOGNIZED` / valid App Check token bound to the original signing cert. Re-signed builds fail login. Only Morphe Root Mount (bind-mount over stock install, original cert/package preserved) + hidden root + root-signal spoofing works. Never hand off as "patchable". |
+
+   Firebase certificate spoofing (original SHA-1 sent as `X-Android-Cert`)
+   is a separate client-side check from App Check verdicts; record both.
    - **Certificate / SSL pinning** - `OkHttp CertificatePinner`, a custom
      `X509TrustManager`, or `network_security_config.xml` pin sets.
    - **Native protections** - `libpairip`, packer libraries, anti-debug strings,
@@ -153,7 +175,12 @@ string search.
 - Signature verification: <evidence or none found>
 - Root / Frida / emulator: <evidence or none found>
 - Play Integrity / PairIP: <evidence or none found>
+- Firebase App Check: <evidence or none found>
+- Integrity verdict: local-cert | client-gate | server-verdict — Root Mount required: yes | no | unknown
 - SSL / certificate pinning: <evidence or none found>
+
+## Native targets
+<per-ABI .so list with SHA-256 and notable embedded strings, or "none found">
 
 ## Components and permissions
 <short list>

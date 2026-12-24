@@ -1,6 +1,6 @@
 # Morphe Patches AI Skills
 
-Two core skills and three specialized skills for Android APK reverse
+Two core skills and four specialized skills for Android APK reverse
 engineering and Morphe patch development, plus the agent definitions and
 steering notes that use them.
 
@@ -117,6 +117,7 @@ dry-run APKs are cleaned up automatically. Notes such as `recon.md`,
 | `flutter-blutter-re` | Specialized | Blutter staging, Dart snapshot analysis and byte-asserted ARM64 native patching when `libapp.so` / `libflutter.so` / `flutter_assets` are detected. |
 | `morphe-extension-dev` | Specialized | Kotlin/Java extensions, settings and resource hooks, and R8/ProGuard keep rules. |
 | `fingerprint-maintainer` | Specialized | Fast re-anchoring of broken fingerprints during `Update-app`. |
+| `native-so-patching` | Specialized | Build-time and runtime (app-private-storage) binary patching of plain native `.so` libraries, preserving TLS pinning. |
 
 Each lives in `.opencode/skills/<skill>/SKILL.md` (specialized skills also have
 `references/`) and is mirrored to `.claude/skills/` and `.agents/skills/`.

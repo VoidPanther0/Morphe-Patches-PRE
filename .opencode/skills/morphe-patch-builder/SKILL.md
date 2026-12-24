@@ -151,7 +151,13 @@ compiled Android resources and `resources.arsc`. Docs: `docs/4_apis.md`.
   byte patches.
 - Runtime extension code, settings/options, resource and manifest hooks, or
   R8/ProGuard keep rules: load `morphe-extension-dev`.
+- Plain native `.so` targets (embedded hosts, `loadLibrary` site): load
+  `native-so-patching`.
 - Broken fingerprints during `Update-app`: load `fingerprint-maintainer`.
+- Reusable utility behaviours (screenshots, installer spoof, permission
+  stripping, MicroG/GMS spoof, refresh rate): `references/universal-patches.md`.
+- Media player behaviours (background play/PiP, long-press speed, gestures,
+  AMOLED/Material You, startup toast): `references/media-player-patches.md`.
 
 For other non-Java runtimes see `.ai/steering/07-multi-runtime-patching.md`;
 for advanced options, SDK hooks and overlays see

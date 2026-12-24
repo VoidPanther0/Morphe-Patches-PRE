@@ -139,9 +139,42 @@ skills unless the target APK shows the matching signal:
 | `libunity.so`, `libil2cpp.so`, `assets/bin/Data`, `libmono.so` | Unity | `.ai/steering/07-multi-runtime-patching.md` |
 | `capacitor.config.json`, `assets/public/`, `com.getcapacitor.*` | Capacitor / Ionic | JS bundle, then native plugin entry points |
 | `lib*.so` with `#version 300 es` | Native / GLSL | `.ai/steering/07-multi-runtime-patching.md` |
+| `lib/<abi>/*.so` with embedded hosts/endpoints, `System.loadLibrary` site, no Dart/Unity signals | Plain native library | Load `native-so-patching` |
 
 Native offsets must be byte-asserted and pinned to the app version and
 snapshot/build hash.
+
+### Play Integrity / Firebase App Check gate (mandatory)
+
+Classify the integrity mechanism before any patch work. Three different
+checks are routinely conflated; only the first two are client-patchable:
+
+| Mechanism | Evidence | Verdict |
+|---|---|---|
+| Local cert/signature compare | Hash/`MessageDigest` result compared on-device | Client-side: patchable on re-signed builds |
+| Client Play Integrity / App Check gate | `IntegrityManager`, `attest`, Firebase `AppCheckProvider` token requested, failure handled locally | Client gate stubbable (MicroG support pattern, `morphe-patch-builder/references/universal-patches.md` §5) — local path only |
+| Server verdict | Backend endpoint demands `PLAY_RECOGNIZED` / valid App Check token bound to the original signing cert (e.g. auth verify endpoints) | Re-signed build **will fail login/API**. Requires Morphe **Root Mount** (bind-mount patched APK over stock install; original package/cert/data dir preserved) + root hidden enough for `MEETS_DEVICE_INTEGRITY` + root-signal spoofing. Do not promise a client fix. |
+
+Cheap detection (evidence, not guesses):
+
+```bash
+strings "<apk>" | rg -i 'appcheck|integrity|attest|play.?integrity|firebase.*app.?check'
+rg -n -i 'AppCheck|IntegrityManager|SafetyNetClient' workspace/<app>/jadx/sources -g '*.java'
+```
+
+Record in the target report: mechanism class, evidence strings/files,
+`Root Mount required: yes | no | unknown`, and the exact failure symptom
+on a re-signed build (login error text, `403` host) when observed.
+Firebase cert spoofing (original SHA-1 in `X-Android-Cert`) is a separate
+client-side fix from App Check verdicts — record both independently.
+
+Observed server-verdict symptom (AL-SMILEPATCH issue tracker): guest and
+account login both refused with a generic "update Google Play services /
+try later" error after re-signing; signature spoofing, install-source
+spoofing and MicroG were all tried and failed. Client-side token hooks do
+not help — the server validates the cert digest inside the attestation.
+Nothing in `patches-list.json` compatibility encodes a root requirement;
+the recon verdict is the only place it is recorded.
 
 ### Split APK bundles (APKM / APKS / XAPK)
 
@@ -190,6 +223,8 @@ Before deep-diving a target, classify the feature:
 | Local license/signature check | `PackageManager`, PairIP `LicenseClient`, hardcoded hash | client-side (document server checks) |
 | Server entitlement | premium state comes from an API response and is rechecked | server-side or mixed |
 | Server content | media, articles, prices fetched from a server | server-side |
+| Play Integrity / Firebase App Check server verdict | token bound to original signing cert, verified by backend | Root Mount required; re-signed build fails (see gate above) |
+| Native library logic | hosts/gates embedded in `lib/<abi>/*.so`, loadLibrary site | `native-so-patching`: byte-asserted slots per ABI |
 | Native / obfuscated | logic in `libapp.so`, Hermes, IL2CPP or a stripped `.so` | unknown until byte evidence |
 
 Rules:
@@ -350,6 +385,8 @@ Before declaring a target, prove it in smali:
 - [ ] Stable strings, method calls and field types listed.
 - [ ] Instruction indexes and exact smali snippets captured.
 - [ ] Candidate `definingClass` / `returnType` / `parameters` / filters proposed.
+- [ ] Play Integrity / Firebase App Check mechanism classified (local | client gate | server verdict) with evidence; `Root Mount required` recorded.
+- [ ] Native `.so` targets listed per ABI (SHA-256, embedded-string offsets, `loadLibrary` site) or "none found".
 - [ ] Evidence saved outside `workspace/` if it must survive cleanup.
 
 ## Target report handoff
@@ -363,6 +400,8 @@ Play Store ID: <package id or "same as APK">
 Version: <versionName> (<versionCode>)
 APK type: APK | APKM | XAPK
 Feasibility: client-side | server-side | mixed | unknown
+Integrity: local-cert | client-gate | server-verdict (evidence) · Root Mount required: yes | no | unknown
+Native targets: <libfoo.so arm64 SHA-256 … + string offsets + loadLibrary site> | none found
 Target Java: <class>#<method>
 Target smali: L<class>;-><method>(<params>)<return>
 Why this method: <behavior it decides>
