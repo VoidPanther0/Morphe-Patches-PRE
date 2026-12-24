@@ -16,7 +16,7 @@ const MANIFEST = ".morphe-skill-manifest.json";
 // Only these managed roots and top-level instruction files are ever written.
 // patches/, extensions/, analysis/, workspace/, bin/ and scripts/ are off-limits.
 const managedRoots = [".opencode", ".ai", "docs", "tools"];
-const topFiles = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "CHANGELOG.md"];
+const topFiles = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"];
 const mirrorDirs = [".claude", ".agents"];
 
 function help() {
@@ -60,12 +60,24 @@ function writeFile(dest, source) {
 
 function walk(dir, prefix, desired) {
   if (!fs.existsSync(dir)) return;
-  for (const name of fs.readdirSync(dir)) {
+  let names;
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const name of names) {
     const full = path.join(dir, name);
     const rel = `${prefix}/${name}`;
-    if (fs.statSync(full).isDirectory()) {
+    let stat;
+    try {
+      stat = fs.statSync(full);
+    } catch {
+      continue;
+    }
+    if (stat.isDirectory()) {
       walk(full, rel, desired);
-    } else {
+    } else if (stat.isFile()) {
       desired.set(posix(rel), { from: full });
     }
   }
@@ -83,8 +95,12 @@ function desiredFiles() {
   const desired = new Map();
   for (const name of topFiles) {
     const from = path.join(root, name);
-    if (fs.existsSync(from) && fs.statSync(from).isFile()) {
-      desired.set(name, { from });
+    try {
+      if (fs.existsSync(from) && fs.statSync(from).isFile()) {
+        desired.set(name, { from });
+      }
+    } catch {
+      // Skip unreadable managed file.
     }
   }
   for (const entry of managedRoots) {
@@ -93,9 +109,19 @@ function desiredFiles() {
 
   const skills = path.join(root, ".opencode", "skills");
   if (fs.existsSync(skills)) {
-    for (const skill of fs.readdirSync(skills)) {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(skills);
+    } catch {
+      entries = [];
+    }
+    for (const skill of entries) {
       const dir = path.join(skills, skill);
-      if (!fs.statSync(dir).isDirectory()) continue;
+      try {
+        if (!fs.statSync(dir).isDirectory()) continue;
+      } catch {
+        continue;
+      }
       for (const mirror of mirrorDirs) {
         walk(dir, `${mirror}/skills/${skill}`, desired);
       }
@@ -104,12 +130,24 @@ function desiredFiles() {
 
   const agents = path.join(root, ".opencode", "agents");
   if (fs.existsSync(agents)) {
-    for (const file of fs.readdirSync(agents).filter((f) => f.endsWith(".md"))) {
-      const content = claudeAgent(
-        fs.readFileSync(path.join(agents, file), "utf8"),
-        path.basename(file, ".md"),
-      );
-      if (content) desired.set(`.claude/agents/${file}`, { content });
+    let files = [];
+    try {
+      files = fs.readdirSync(agents);
+    } catch {
+      files = [];
+    }
+    for (const file of files.filter((f) => f.endsWith(".md"))) {
+      const from = path.join(agents, file);
+      try {
+        if (!fs.statSync(from).isFile()) continue;
+        const content = claudeAgent(
+          fs.readFileSync(from, "utf8"),
+          path.basename(file, ".md"),
+        );
+        if (content) desired.set(`.claude/agents/${file}`, { content });
+      } catch {
+        // Skip unreadable agent file.
+      }
     }
   }
   return desired;
@@ -144,6 +182,9 @@ function writeManifest(target, state) {
 function install(target, update) {
   if (target === root || target.startsWith(root + path.sep)) {
     fail(`Target must be outside the package: ${target}`);
+  }
+  if (fs.existsSync(target) && !fs.statSync(target).isDirectory()) {
+    fail(`Target is not a directory: ${target}`);
   }
   fs.mkdirSync(target, { recursive: true });
 
@@ -269,13 +310,17 @@ function doctor(target) {
   console.log("\nAll required checks passed.");
 }
 
-if (flags.some((flag) => !knownFlags.has(flag))) {
-  fail(`Unknown option: ${flags.find((flag) => !knownFlags.has(flag))}\nRun with --help for usage.`);
-}
-if (flags.includes("--help") || flags.includes("-h")) {
-  help();
-} else if (flags.includes("--doctor")) {
-  doctor(target);
-} else {
-  install(target, flags.includes("--update"));
+try {
+  if (flags.some((flag) => !knownFlags.has(flag))) {
+    fail(`Unknown option: ${flags.find((flag) => !knownFlags.has(flag))}\nRun with --help for usage.`);
+  }
+  if (flags.includes("--help") || flags.includes("-h")) {
+    help();
+  } else if (flags.includes("--doctor")) {
+    doctor(target);
+  } else {
+    install(target, flags.includes("--update"));
+  }
+} catch (error) {
+  fail(error && error.message ? error.message : String(error));
 }

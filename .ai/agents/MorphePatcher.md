@@ -162,3 +162,8 @@ Constraints: <versions, app package, anything already ruled out>
 - Never push, commit or rewrite history.
 - Work on `main`. It is the only long-lived branch.
 - If a required input is missing, name exactly one missing item and ask for it.
+
+## Steering
+
+- `.ai/steering/13-batch-and-update-workflows.md` - batch/update routing and gates.
+- `.ai/steering/04-git-and-semantic-release.md` - branch, commit and release rules.

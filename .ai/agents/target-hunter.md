@@ -260,3 +260,10 @@ Context budget:
 - Flag server-enforced features early (CLIENT-SIDE vs SERVER-SIDE gate) and do not hand them off as patchable unlocks.
 - Record native JNI guard / clone-check evidence before recommending side-by-side cloning.
 - Keep provenance clean-room: record upstream URLs/paths and behavior learned; never copy proprietary code or real third-party app package names into shared docs/examples.
+
+## Steering
+
+- `.ai/steering/02-smali-and-fingerprinting.md` - smali evidence and fingerprint anchors.
+- `.ai/steering/03-common-bypass-patterns.md` - common bypass/gate patterns.
+- `.ai/steering/07-multi-runtime-patching.md` - Flutter/native/runtime targets.
+- `.ai/steering/13-batch-and-update-workflows.md` - Update-app re-anchor flow.

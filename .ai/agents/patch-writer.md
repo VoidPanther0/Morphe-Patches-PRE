@@ -207,3 +207,12 @@ val hideAdsPatch = patch(
 - Never leave a TODO or a stub. A named hole is a `FILL` comment with one line.
 - Keep the diff small and the code compiling.
 - Record clean-room provenance for borrowed ideas (URL/path/license note) and do not copy proprietary code or real third-party app package names into shared examples.
+
+## Steering
+
+- `.ai/steering/05-app-indexing-and-compatibility.md` - compatibility/indexing metadata.
+- `.ai/steering/06-morphe-ecosystem-tools.md` - MorpheApp library/tooling usage.
+- `.ai/steering/08-advanced-patch-patterns.md` - options, manifest/resource hooks.
+- `.ai/steering/10-automated-smoke-testing.md` - smoke test contract.
+- `.ai/steering/15-release-bundle-and-verification.md` - bundle/list verification.
+- `.ai/steering/16-smoke-testing-and-provenance.md` - pre-release gate and provenance.

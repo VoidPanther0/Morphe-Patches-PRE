@@ -305,7 +305,7 @@ unzip -l "<apk>" | rg "lib/.+\.so$"
    Open `https://play.google.com/store/apps/details?id=<manifest-package>` and
    confirm it resolves to the same app. If it does not, search the Play Store
    for the app and record the real listing ID. They can differ (for example
-   `com.hamropatro` in the APK versus `com.hamropatro.android` on Play).
+   `com.example.app` in the APK versus a different Play listing ID).
    Record both IDs and which one the distributed APK uses.
 
 2. Start from observable behavior, not from an obfuscated name.

@@ -19,9 +19,8 @@ npx github:VoidPanther0/Morphe-Patches-SKILL C:\path\to\project
 ```
 
 It installs `.opencode/`, `.ai/`, `docs/`, `tools/`, `AGENTS.md`,
-`CHANGELOG.md`, `CLAUDE.md` and `GEMINI.md`, writes
-`.morphe-skill-manifest.json`, then mirrors the workspace where each tool
-looks for it:
+`CLAUDE.md` and `GEMINI.md`, writes `.morphe-skill-manifest.json`, then
+mirrors the workspace where each tool looks for it:
 
 | Path | Used by |
 |---|---|
@@ -145,7 +144,7 @@ workspace:
 | `.ai/agents/` | Canonical agent definitions: `MorphePatcher`, `apk-recon`, `apk-decompiler`, `target-hunter`, `patch-writer`, `patch-deployer` |
 | `.ai/steering/` | Engineering guides for Gradle, smali, bypass patterns, Git, Morphe ecosystem tools, multi-runtime patching and advanced patch patterns |
 | `.opencode/agents/` | OpenCode adapters for the same agents |
-| `.opencode/skills/` | Skills with their `docs/` references |
+| `.opencode/skills/` | Skills and their `references/` files |
 | `tools/` | Stdlib-only Python helpers for intake, fingerprints, patching, device A/B and verification |
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Instructions read by OpenCode/Codex, Claude Code and Gemini CLI |
 | `docs/` | Morphe Patcher, development and troubleshooting documentation |

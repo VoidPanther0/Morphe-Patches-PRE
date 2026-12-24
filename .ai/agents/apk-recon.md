@@ -273,3 +273,8 @@ Hand off to `apk-decompiler`.
 - Warn before patching finance, banking, wallet, government or ride-share apps.
   A re-signed client can trigger account locks or data loss.
 - Keep the original APK untouched.
+
+## Steering
+
+- `.ai/steering/05-app-indexing-and-compatibility.md` - package/version/Play ID metadata.
+- `.ai/steering/12-regional-and-split-apps.md` - split/bundle and regional app handling.

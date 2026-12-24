@@ -137,11 +137,11 @@ target APK or task shows the matching trigger:
 | Specialized | `native-so-patching` | Recon detects a plain native `.so` target (embedded hosts, `loadLibrary` site, Go/Rust networking) needing build-time or runtime binary patching |
 | Specialized | `fingerprint-maintainer` | `Update-app` finds a broken fingerprint that must be re-anchored for a new APK version |
 
-Skills live in `.opencode/skills/<skill>/` with `SKILL.md` and `references/`.
-Load them with the `skill` tool. Core skills are required instructions, not
-optional reading; specialized skills are not loaded for unrelated apps. If a
-skill conflicts with this file, the safety, secrets and release rules in this
-file win. Otherwise the skill's Morphe API guidance wins.
+Skills live in `.opencode/skills/<skill>/` with `SKILL.md` and optional
+`references/`. Load them with the `skill` tool. Core skills are required
+instructions, not optional reading; specialized skills are not loaded for
+unrelated apps. If a skill conflicts with this file, the safety, secrets and
+release rules in this file win. Otherwise the skill's Morphe API guidance wins.
 
 ## Source of truth
 

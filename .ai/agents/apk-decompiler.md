@@ -95,3 +95,8 @@ Hand off to `target-hunter`.
 - Keep the original APK untouched.
 - Do not search for targets beyond a sanity check.
 - Do not write patches.
+
+## Steering
+
+- `.ai/steering/12-regional-and-split-apps.md` - split/bundle decompile caveats.
+- `.ai/steering/14-workspace-cleanup.md` - cleanup after verification gates pass.
