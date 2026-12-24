@@ -3,6 +3,7 @@
 // Usage: npx github:VoidPanther0/Morphe-Patches-SKILL [--update|--doctor|--help] [target]
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { spawnSync } = require("child_process");
 
 const root = __dirname;
@@ -47,15 +48,36 @@ function fail(message) {
 const posix = (rel) => rel.split(path.sep).join("/");
 const resolve = (base, rel) => path.join(base, ...rel.split("/"));
 
+const contentOf = (source) =>
+  source.content !== undefined ? Buffer.from(source.content) : fs.readFileSync(source.from);
+const hashOf = (data) => crypto.createHash("sha256").update(data).digest("hex");
+
 function writeFile(dest, source) {
-  // Remove first: cpSync/copyFileSync refuses to overwrite a symlink reliably.
-  fs.rmSync(dest, { force: true });
+  // Write a temp file first so a failed copy never destroys the old one.
+  // Renaming over a symlink replaces the link, not what it points to.
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  if (source.content !== undefined) {
-    fs.writeFileSync(dest, source.content);
-  } else {
-    fs.copyFileSync(source.from, dest);
+  const temp = `${dest}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temp, contentOf(source), { flag: "wx" });
+    fs.renameSync(temp, dest);
+  } finally {
+    fs.rmSync(temp, { force: true });
   }
+}
+
+function backup(dest) {
+  let file = `${dest}.bak`;
+  for (let i = 1; fs.existsSync(file); i++) file = `${dest}.bak${i}`;
+  fs.copyFileSync(dest, file);
+}
+
+// A manifest entry may only be deleted if it stays inside a managed location.
+function removable(target, rel) {
+  const parts = rel.split("/");
+  if (parts.some((p) => p === "" || p === "." || p === ".." || p.includes("\\"))) return false;
+  if (![...managedRoots, ...mirrorDirs].includes(parts[0]) && !topFiles.includes(rel)) return false;
+  const parent = fs.realpathSync(path.dirname(resolve(target, rel)));
+  return parent.startsWith(fs.realpathSync(target) + path.sep) || topFiles.includes(rel);
 }
 
 function walk(dir, prefix, desired) {
@@ -67,6 +89,7 @@ function walk(dir, prefix, desired) {
     return;
   }
   for (const name of names) {
+    if (name === "__pycache__" || name.endsWith(".pyc")) continue;
     const full = path.join(dir, name);
     const rel = `${prefix}/${name}`;
     let stat;
@@ -156,16 +179,20 @@ function desiredFiles() {
 function readManifest(target) {
   const file = resolve(target, MANIFEST);
   if (!fs.existsSync(file)) return null;
+  let data;
   try {
-    const data = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (data.version !== 1 || !Array.isArray(data.managed)) return null;
-    return {
-      managed: new Set(data.managed),
-      userOwned: new Set(Array.isArray(data.userOwned) ? data.userOwned : []),
-    };
+    data = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch {
-    return null;
+    data = null;
   }
+  if (!data || data.version !== 1 || !Array.isArray(data.managed)) {
+    fail(`Invalid manifest: ${file}\nRestore it from Git, or delete it and run --update. Nothing was changed.`);
+  }
+  return {
+    managed: new Set(data.managed),
+    userOwned: new Set(Array.isArray(data.userOwned) ? data.userOwned : []),
+    hashes: new Map(Object.entries(data.hashes || {})),
+  };
 }
 
 function writeManifest(target, state) {
@@ -173,10 +200,9 @@ function writeManifest(target, state) {
     version: 1,
     managed: [...state.managed].sort(),
     userOwned: [...state.userOwned].sort(),
+    hashes: Object.fromEntries([...state.hashes].sort()),
   };
-  const file = resolve(target, MANIFEST);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+  writeFile(resolve(target, MANIFEST), { content: `${JSON.stringify(data, null, 2)}\n` });
 }
 
 function install(target, update) {
@@ -192,7 +218,7 @@ function install(target, update) {
   let state = readManifest(target);
   const legacy = update && !state;
   if (!state) {
-    state = { managed: new Set(), userOwned: new Set() };
+    state = { managed: new Set(), userOwned: new Set(), hashes: new Map() };
     // Bootstrap an install made by an older CLI: existing managed files stay
     // refreshable; everything else is left untouched.
     if (legacy) {
@@ -207,32 +233,67 @@ function install(target, update) {
 
   let added = 0;
   let refreshed = 0;
+  let removed = 0;
+  const kept = [];
+  const backedUp = [];
   for (const [rel, source] of desired) {
     if (state.userOwned.has(rel)) continue;
     const dest = resolve(target, rel);
+    const next = hashOf(contentOf(source));
     if (state.managed.has(rel)) {
       // Respect an intentional deletion of a managed file.
-      if (fs.existsSync(dest)) {
+      if (!fs.existsSync(dest)) continue;
+      const current = hashOf(fs.readFileSync(dest));
+      if (current !== next) {
+        const previous = state.hashes.get(rel);
+        if (previous && current !== previous) {
+          kept.push(rel);
+          continue;
+        }
+        if (!previous) {
+          // Older manifest: we cannot tell whether the user edited it.
+          backup(dest);
+          backedUp.push(rel);
+        }
         writeFile(dest, source);
         refreshed++;
       }
-      continue;
-    }
-    if (fs.existsSync(dest)) {
+    } else if (fs.existsSync(dest)) {
       // Pre-existing file we did not install: never overwrite it.
       state.userOwned.add(rel);
       continue;
+    } else {
+      writeFile(dest, source);
+      state.managed.add(rel);
+      added++;
     }
-    writeFile(dest, source);
-    state.managed.add(rel);
-    added++;
+    state.hashes.set(rel, next);
+  }
+
+  // Drop files that no longer ship; delete them only if unmodified.
+  for (const rel of [...state.managed]) {
+    if (desired.has(rel)) continue;
+    const dest = resolve(target, rel);
+    if (fs.existsSync(dest)) {
+      const previous = state.hashes.get(rel);
+      if (previous && removable(target, rel) && hashOf(fs.readFileSync(dest)) === previous) {
+        fs.rmSync(dest);
+        removed++;
+      } else {
+        kept.push(rel);
+      }
+    }
+    state.managed.delete(rel);
+    state.hashes.delete(rel);
   }
   writeManifest(target, state);
 
   console.log(
-    `${update || refreshed ? "Update successful" : "Install successful"} in ${target}`,
+    `${update ? "Update successful" : "Install successful"} in ${target}`,
   );
-  console.log(`  managed: ${state.managed.size} files (+${added} new, ${refreshed} refreshed)`);
+  console.log(`  managed: ${state.managed.size} files (+${added} new, ${refreshed} refreshed, ${removed} removed)`);
+  for (const rel of kept) console.log(`  kept your version: ${rel}`);
+  for (const rel of backedUp) console.log(`  backed up before refresh: ${rel}.bak`);
   console.log(`  mirrors: .claude/skills, .agents/skills (Claude Code, Codex, Gemini CLI)`);
   console.log(`  manifest: ${MANIFEST}`);
 }
@@ -313,6 +374,12 @@ function doctor(target) {
 try {
   if (flags.some((flag) => !knownFlags.has(flag))) {
     fail(`Unknown option: ${flags.find((flag) => !knownFlags.has(flag))}\nRun with --help for usage.`);
+  }
+  if (positional.length > 1) {
+    fail("Only one target directory is allowed.");
+  }
+  if (new Set(flags.map((f) => (f === "-h" ? "--help" : f))).size > 1) {
+    fail("Modes are exclusive: use one of --update, --doctor or --help.");
   }
   if (flags.includes("--help") || flags.includes("-h")) {
     help();
