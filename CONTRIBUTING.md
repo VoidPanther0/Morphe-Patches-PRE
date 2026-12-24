@@ -44,9 +44,8 @@ missing or contradictory, say so in the issue/PR instead of guessing.
 Run these before committing:
 
 ```bash
-node cli.js --help
+npm test
 node cli.js --doctor
-node cli.js --update <temp-dir>
 python tools/test_dexdesc.py
 python tools/test_miniyaml.py
 python tools/test_platform.py

@@ -47,6 +47,12 @@ new managed skills and references under `.opencode/`, `.ai/`, `docs/` and
 `tools/`. It skips files it did not install and never writes to `patches/`,
 `extensions/` or user workspaces.
 
+- Managed files that you edited are kept, not overwritten.
+- For installs made before version 1.1.0, a changed file is copied to `.bak`
+  before it is refreshed.
+- Files that no longer ship are removed only if you have not edited them.
+- An invalid manifest stops the run.
+
 ### Check prerequisites
 
 ```powershell
