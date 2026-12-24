@@ -16,9 +16,12 @@ const knownFlags = new Set(["--help", "-h", "--update", "--doctor"]);
 const MANIFEST = ".morphe-skill-manifest.json";
 // Only these managed roots and top-level instruction files are ever written.
 // patches/, extensions/, analysis/, workspace/, bin/ and scripts/ are off-limits.
-const managedRoots = [".opencode", ".ai", "docs", "tools"];
+const managedRoots = [".opencode", "docs", "tools"];
 const topFiles = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"];
 const mirrorDirs = [".claude", ".agents"];
+// Mirror: .opencode/skills/<skill>/SKILL.md -> .claude/skills/<skill>/
+//         .opencode/agents/<agent>.md -> .claude/agents/<agent>/
+//         .opencode/skills/<skill>/references/* -> .claude/skills/<skill>/references/*
 
 function help() {
   console.log(`Morphe Patches Skill

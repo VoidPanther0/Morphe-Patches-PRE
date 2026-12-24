@@ -23,6 +23,6 @@
 - Do not recommend clone by default when guards bind package/signature.
 - Record `JNI_OnLoad`, `RegisterNatives`, signature/package/hash strings as evidence.
 
-### Anti-Patterns
+## Anti-Patterns
 - Do not recommend side-by-side clone when native guards bind package/signature.
 - Do not dump entire `.so` disassembly into context; focus on the target function.
