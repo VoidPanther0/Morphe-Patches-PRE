@@ -4,7 +4,7 @@
 
 ### Method definition
 ```
-rg -n --glob '*.smali' '^\.method .*bar\(' workspace/<app>/apktool/smali
+rg -n --glob '*.smali' '^\\.method .*bar\(' workspace/<app>/apktool/smali
 ```
 
 ### Callers of an exact descriptor
@@ -29,7 +29,7 @@ rg -n --glob '*.smali' '(sget|sput|iget|iput)-[a-z]+.*Lcom/example/Foo;->INSTANC
 
 ### Build method index once, then query
 ```
-rg --no-filename -o --glob '*.smali' 'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' workspace/<app>/apktool/smali | sort -u > workspace/<app>/method-index.txt
+rg --no-filename -o --glob '*.smali' 'L[^;]+;->[^ (]+\\([^)]*\\)[^ ]+' workspace/<app>/apktool/smali | sort -u > workspace/<app>/method-index.txt
 rg -n 'bar(' workspace/<app>/method-index.txt
 ```
 

@@ -1,4 +1,5 @@
 # apk-analysis/SKILL.md
+
 apiVersion: 1
 name: apk-analysis
 description: Decompile Java/Kotlin APK code, trace obfuscated methods, and find exact target for patching. Load before target-hunting.
@@ -11,13 +12,13 @@ description: Decompile Java/Kotlin APK code, trace obfuscated methods, and find 
 ## Numbered Execution Steps
 1. Run `jadx` or `apktool` to decompile APK: `jadx -o output.apk input.apk` or `apktool d input.apk -o output/`.
 2. Run `rg -n -i '<ui text|sdk name|endpoint|permission>' output/jadx -g '*.java' -g '*.kt'` to find behavior-related classes.
-3. Identify the SDK or subsystem from matches (AdMob, UnityAds, IronSource, etc.).
+3. Identify the SDK or subsystem from matches.
 4. Follow the call chain to the deciding method. Prefer the method that returns a boolean, config object, or gate over the large caller.
 5. Map Java descriptor to smali: `com.example.ads.AdGate -> smali/com/example/ads/AdGate.smali`.
 6. Verify bytecode: `rg -n 'shouldShow|AdGate' output/apktool/smali` and `sed -n '/.method .*shouldShow/,/.end method/p' output/apktool/smali/com/example/ads/AdGate.smali`.
 7. Confirm method descriptor, parameters, register count, and deciding instructions.
 8. Choose update-surviving anchors: unique string constants, stable library calls, field types, interface loads, opcode neighbours (not exact register numbers).
-9. Save method index: `rg --no-filename -o --glob '*.smali' 'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' output/apktool/smali | sort -u > output/method-index.txt`.
+9. Save method index: `rg --no-filename -o --glob '*.smali' 'L[^;]+;->[^ (]+\\([^)]*\\)[^ ]+' output/apktool/smali | sort -u > output/method-index.txt`.
 10. Record evidence: method descriptor, return type, parameters, key instructions, callers, and candidate fingerprint traits (definingClass, returnType, parameters, filters, location).
 
 ## Hard Anti-Patterns

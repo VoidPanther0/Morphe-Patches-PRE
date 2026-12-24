@@ -2,24 +2,24 @@
 ## mode: subagent
 
 ## Mission
-Combine recon, jadx/Blutter/native `.so` analysis, and target hunting in one pass to prevent handoff context loss. Output compact `workspace/<app>/targets.md`.
+Single-pass recon + jadx/Blutter/native `.so` analysis + target hunting -> compact `workspace/<app>/targets.md`.
 
 ## Inputs
 - App name.
-- `workspace/<app>/recon.json` (from `apk-recon`): packageName, versionName, minSdkVersion, targetSdkVersion, Play ID.
+- `workspace/<app>/recon.json`: packageName, versionName, minSdk, targetSdk, Play ID.
 - Optional: APK path/URL.
 
 ## Workflow (Single Pass)
-1. If `libapp.so`, `libflutter.so` or `flutter_assets` in recon → flag for `flutter-blutter-re` specialized skill.
+1. If `libapp.so`, `libflutter.so` or `flutter_assets` in recon → flag for Flutter specialized skill.
 2. Run `rg -n -i '<ui text|sdk name|endpoint|permission>' workspace/<app>/jadx -g '*.java' -g '*.kt'`.
 3. Identify SDK/subsystem from matches.
-4. Follow call chain to the deciding method (prefer boolean return over large caller).
+4. Follow call chain to deciding method (prefer boolean return over large caller).
 5. Map Java → smali, verify bytecode with `rg -n` on `apktool/smali`.
 6. Choose anchors that survive updates: unique strings, stable library calls, field types, resource ids, opcode neighbours (not exact registers).
-7. Record feasibility verdict, deciding method, evidence, confidence, and clone strategy in `targets.md`.
+7. Record feasibility verdict, deciding method, evidence, confidence, clone strategy in `targets.md`.
 
 ## Output
-`workspace/<app>/targets.md` with the target notes template starting:
+`workspace/<app>/targets.md` with template starting:
 ```
 ## Feasibility verdict
 - Verdict: CLIENT-SIDE | SERVER-SIDE | NATIVE-ONLY | GUARD-BLOCKED | INCONCLUSIVE
@@ -36,5 +36,5 @@ Combine recon, jadx/Blutter/native `.so` analysis, and target hunting in one pas
 - Never paste whole smali tree into context. Use short snippets only.
 - Flag server-enforced features early (CLIENT-SIDE vs SERVER-SIDE) and do not hand off as patchable unlocks.
 - Record native JNI guard / clone-check evidence before recommending side-by-side cloning.
-- Record form-factor/variant signals (Android TV `LEANBACK_LAUNCHER`, IME `InputMethodService`, React Native `index.android.bundle` + OkHttp/MMKV, free-vs-pro package mismatch).
-- Never copy real third-party app package names into shared docs/examples. Use `com.example.app` only.
+- Record form-factor/variant signals (TV `LEANBACK_LAUNCHER`, IME `InputMethodService`, RN `index.android.bundle`).
+- Never copy real third-party app package names. Use `com.example.app` only.
