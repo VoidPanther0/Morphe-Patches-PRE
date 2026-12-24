@@ -82,7 +82,7 @@ Rules:
 
 - Declare `Compatibility.packageName` with the APK manifest package, because
   that is what the patcher sees.
-- Record the Play listing ID in `analysis/<app>/notes/recon.md` so the indexer
+- Record the Play listing ID in `workspace/<app>/notes/recon.md` so the indexer
   side can be checked.
 - If the Play listing is missing or private, say so in recon. Do not invent an
   ID.

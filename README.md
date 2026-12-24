@@ -83,7 +83,7 @@ Drop one or more APKs, APKMs or XAPKs in the project and send this to the
 MorphePatcher agent:
 
 ```text
-Auto-pipeline: analysis/myapp/app.apk
+Auto-pipeline: workspace/myapp/app.apk
 Auto-pipeline: workspace/
 Auto-pipeline: app1.apk, app2.apk, app3.apk
 ```

@@ -21,7 +21,7 @@ country or store region. Treat each build as its own target.
   - the **Google Play listing ID**, which is what indexers scrape.
   They can differ (for example `com.hamropatro` in the APK versus
   `com.hamropatro.android` on Play). Declare compatibility with the manifest
-  package and write the Play ID in `analysis/<app>/notes/recon.md`.
+  package and write the Play ID in `workspace/<app>/notes/recon.md`.
 - Regional variants often share a `versionName` but differ in package suffix,
   `versionCode`, resources, bundled SDKs or server host. Compare them with
   `aapt dump badging` and a diff of the split lists; never assume one

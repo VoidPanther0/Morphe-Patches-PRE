@@ -12,8 +12,8 @@ analysis and no patch writing.
 
 ## Outputs
 
-- `analysis/<app>/notes/recon.md`
-- Optional raw tool output beside it under `analysis/<app>/notes/`.
+- `workspace/<app>/recon.json` (compact structured handoff: `packageName`, `versionName`, `versionCode`, `minSdkVersion`, `targetSdkVersion`, `playId`, `abis`, `runtime`, `protections`, `integrityVerdict`, `universalFastPath`, `matchingFingerprints`).
+- Optional raw tool output beside it under `workspace/<app>/`.
 
 ## Capabilities
 
@@ -22,10 +22,10 @@ string search.
 
 ## Workflow
 
-1. Create the output folder.
+1. Create the shared workspace folder.
 
    ```bash
-   mkdir -p "analysis/<app>/notes"
+   mkdir -p "workspace/<app>/native"
    ```
 
 2. Record file identity.
@@ -43,17 +43,17 @@ string search.
    unzip -l "<apk>" | rg 'classes[0-9]*\.dex|lib/[^/]+/|AndroidManifest.xml|META-INF'
    ```
 
-4. Decode the manifest with `aapt`, `aapt2` or `apktool`.
+4. Decode the manifest with `aapt`, `aapt2` or `apktool` (into `workspace/<app>/apktool` if needed, never into a duplicate `analysis/` folder).
 
    ```bash
-   aapt dump badging "<apk>" > "analysis/<app>/notes/aapt-badging.txt"
-   aapt dump permissions "<apk>" > "analysis/<app>/notes/aapt-permissions.txt"
+   aapt dump badging "<apk>" > "workspace/<app>/aapt-badging.txt"
+   aapt dump permissions "<apk>" > "workspace/<app>/aapt-permissions.txt"
    ```
 
    If `aapt` is unavailable:
 
    ```bash
-   apktool d -f -s -o "analysis/<app>/manifest" "<apk>"
+   apktool d -f -s -o "workspace/<app>/apktool" "<apk>"
    ```
 
    `-s` skips smali decoding.
@@ -63,7 +63,7 @@ string search.
    ```bash
    aapt dump badging "<apk>" | rg "^(package|sdkVersion|targetSdkVersion)"
    # or from apktool output:
-   rg -n 'package=|minSdkVersion|targetSdkVersion' "analysis/<app>/manifest/AndroidManifest.xml"
+   rg -n 'package=|minSdkVersion|targetSdkVersion' "workspace/<app>/apktool/AndroidManifest.xml"
    ```
 
    Parse `packageName`, `versionName`, `versionCode`, `minSdkVersion` and
@@ -73,8 +73,8 @@ string search.
    Form-factor & variant signals (record when present):
 
    ```bash
-   rg -n 'LEANBACK_LAUNCHER|android\.software\.leanback|android\.hardware\.type\.television' "analysis/<app>/manifest/AndroidManifest.xml"
-   rg -n 'android\.permission\.BIND_INPUT_METHOD|InputMethodService' "analysis/<app>/manifest/AndroidManifest.xml"
+   rg -n 'LEANBACK_LAUNCHER|android\.software\.leanback|android\.hardware\.type\.television' "workspace/<app>/apktool/AndroidManifest.xml"
+   rg -n 'android\.permission\.BIND_INPUT_METHOD|InputMethodService' "workspace/<app>/apktool/AndroidManifest.xml"
    unzip -l "<apk>" | rg -i 'index\.android\.bundle|libhermes\.so|libreactnativejni\.so'
    strings "<apk>" | rg -i 'okhttp|mmkv|react-native|ReactAndroid'
    ```
@@ -124,7 +124,7 @@ string search.
    ```bash
    strings "<apk>" | rg -i 'pairip|integrity|appcheck|attest|rootbeer|frida|emulator|signature|packer|jiagu|bangcle|naga'
    unzip -l "<apk>" | rg -i 'libpairip|libjiagu|libshella|libnaga|classes[0-9]*\.dex'
-   rg -n 'com\.pairip|LicenseClient|LicenseActivity' "analysis/<app>/manifest" "analysis/<app>/decompiled" -g '*.smali' -g '*.xml' -g '*.java' -g '*.kt'
+   rg -n 'com\.pairip|LicenseClient|LicenseActivity' "workspace/<app>/apktool" "workspace/<app>/decompiled" -g '*.smali' -g '*.xml' -g '*.java' -g '*.kt'
    strings "<apk>" | rg -i 'X-Android-Cert|assetlinks\.json|digital.?asset.?links|/.well-known/assetlinks'
    ```
 
@@ -157,8 +157,8 @@ string search.
    Look for Java/Kotlin and native signals:
 
    ```bash
-   rg -n "System\.loadLibrary\(|System\.load\(|attachBaseContext|PackageManager|GET_SIGNING_CERTIFICATES|GET_SIGNATURES|getPackageName\(" analysis/<app>/decompiled -g '*.java' -g '*.kt'
-   rg -n "Java_.*_.*|JNI_OnLoad|RegisterNatives|signature|package|kill|ptrace|frida" analysis/<app>/decompiled -g '*.c' -g '*.cpp' -g '*.h' -g '*.txt'
+   rg -n "System\.loadLibrary\(|System\.load\(|attachBaseContext|PackageManager|GET_SIGNING_CERTIFICATES|GET_SIGNATURES|getPackageName\(" workspace/<app>/decompiled -g '*.java' -g '*.kt'
+   rg -n "Java_.*_.*|JNI_OnLoad|RegisterNatives|signature|package|kill|ptrace|frida" workspace/<app>/decompiled -g '*.c' -g '*.cpp' -g '*.h' -g '*.txt'
    strings "<apk>" | rg -i "libguard|guard|signature|tamper|integrity|clone|package|frida|magisk|root"
    unzip -l "<apk>" | rg "lib/.+\.so$"
    ```

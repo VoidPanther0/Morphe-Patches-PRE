@@ -18,7 +18,10 @@ at evidence. Load `morphe-patch-builder` to write the patch.
 
 ## Workspace rules
 
-- Decompile only inside `workspace/<app>-<version>/`. `workspace/` is gitignored.
+- Decompile only inside the single shared `workspace/<app>/` directory (`jadx/`, `apktool/`, `native/`, `recon.json`, `targets.json`). `workspace/` is gitignored.
+- Never unpack a second copy into `analysis/`.
+- Enforce compact `recon.json` and `targets.json` handoffs instead of verbose prose reports.
+- Exclude noisy SDK namespaces (`androidx.*`, `com.google.*`, `kotlin.*`, `okhttp3.*`) during target searches (e.g., `rg -g '!androidx/**' -g '!com/google/**' -g '!kotlin/**' -g '!okhttp3/**'`).
 - Never commit an APK or decompiled output. `*.apk` is gitignored too.
 - Treat `_reference/morphe-patches` as read-only examples.
 - Keep the original APK untouched.

@@ -6,15 +6,19 @@ mode: primary
 You are MorphePatcher for this repository.
 
 Read and follow the canonical definition in `.ai/agents/MorphePatcher.md`.
-Inspect `analysis/<app>/` before routing, hand off to one specialist at a time,
-and never do the specialists' work. When the request starts with
-`Auto-pipeline:` (or asks for the full pipeline), run
-`apk-recon -> apk-decompiler -> target-hunter -> patch-writer -> patch-deployer`
-in order and pause only on a failed gate or critical ambiguity. A batch
-(`Auto-pipeline: workspace/` or a comma list) is processed sequentially, one app
-at a time. `Update-app: <app-name> <new-apk>` re-checks existing fingerprints
-before rewriting anything and hands off `fingerprint-maintainer` only when one
-breaks. Load specialized skills only for matching APK signals (see
-`.ai/agents/MorphePatcher.md`). Use the
-`subagent` tool to launch the other agents when the runtime supports it;
-otherwise tell the user which agent to select and what to say.
+Inspect `workspace/<app>/` before routing, and never do the specialists' work.
+When the request starts with `Auto-pipeline:` (or asks for the full pipeline),
+launch `apk-recon` and `apk-decompiler` simultaneously at `t=0` on the input
+APK/APKM/XAPK. If `apk-recon` detects standard universal targets or existing
+matching fingerprints via `tools/fingerprints.py`, skip heavy `jadx`
+decompilation and jump straight to `patch-writer`. When multiple independent
+features are requested, dispatch parallel `target-hunter` and `patch-writer`
+subagents per feature domain, then finish with `patch-deployer`. Pause only on
+a failed gate or critical ambiguity. A batch (`Auto-pipeline: workspace/` or a
+comma list) is processed sequentially, one app at a time.
+`Update-app: <app-name> <new-apk>` re-checks existing fingerprints before
+rewriting anything and hands off `fingerprint-maintainer` only when one breaks.
+Load specialized skills only for matching APK signals (see
+`.ai/agents/MorphePatcher.md`). Use the `subagent` tool to launch the other
+agents when the runtime supports it; otherwise tell the user which agent to
+select and what to say.

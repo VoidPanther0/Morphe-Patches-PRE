@@ -17,11 +17,12 @@ Resolve the patches root with `MORPHE_PATCHES_DIR`, defaulting to the repository
 root. Then check:
 
 ```bash
-ls "analysis/<app>/notes/recon.md" \
-   "analysis/<app>/decompiled/" \
-   "analysis/<app>/smali/" \
-   "analysis/<app>/notes/targets.md" \
-   "analysis/<app>/notes/deploy.md" 2>/dev/null
+ls "workspace/<app>/recon.json" \
+   "workspace/<app>/jadx/" \
+   "workspace/<app>/apktool/" \
+   "workspace/<app>/native/" \
+   "workspace/<app>/targets.json" \
+   "workspace/<app>/deploy.md" 2>/dev/null
 find patches/src/main/kotlin -maxdepth 4 -type d
 git branch --show-current
 git status --short
@@ -45,12 +46,12 @@ Do not load a specialized skill for an unrelated APK.
 
 | Evidence | Stage | Route to |
 |---|---|---|
-| No analysis folder | Recon | `apk-recon` |
-| `notes/recon.md` only | Decompile | `apk-decompiler` |
-| `decompiled/` or `smali/` | Hunt | `target-hunter` |
-| `notes/targets.md` | Write | `patch-writer` |
+| No `workspace/<app>/` folder | Stage-1 (Parallel) | `apk-recon` + `apk-decompiler` simultaneously at `t=0` |
+| `recon.json` matches universal/existing fingerprints (`tools/fingerprints.py`) | Fast Path (skip `jadx`) | `patch-writer` |
+| `jadx/` or `apktool/` ready | Hunt (Parallel per feature) | `target-hunter` (one per feature domain) |
+| `targets.json` ready | Write (Parallel per feature) | `patch-writer` (one per feature domain) |
 | Patch `.kt` files exist | Deploy | `patch-deployer` |
-| `notes/deploy.md` says verified | Done | Report and stop |
+| `workspace/<app>/deploy.md` says verified | Done | Report and stop |
 
 If several apps are in progress and the request names none, ask which app.
 
@@ -60,33 +61,41 @@ Trigger it when the request starts with `Auto-pipeline:` or asks to run the full
 pipeline end to end. It accepts one app or a batch:
 
 ```text
-Auto-pipeline: analysis/<app>/<app>.apk
+Auto-pipeline: workspace/<app>/<app>.apk
 Auto-pipeline: workspace/
 Auto-pipeline: app1.apk, app2.apk, app3.apk
 ```
 
 Inputs may be APK, APKM, XAPK or a split set. For a directory, process every
 supported bundle inside it. Resolve a separate `<app>` key and package for each
-input.
+input, using one shared `workspace/<app>/` directory (`jadx/`, `apktool/`,
+`native/`, `recon.json`, `targets.json`).
 
-Run the stages in order with no manual handoff:
+Run the stages with parallel dispatch and fast-pathing:
 
 ```text
-apk-recon -> apk-decompiler -> target-hunter -> patch-writer
-          -> smoke-test and build -> cleanup
+t=0: [apk-recon || apk-decompiler]
+       ├─ fast-path (universal / tools/fingerprints.py match) ──> patch-writer
+       └─ standard path ──> [target-hunter per feature] ──> [patch-writer per feature]
+                                                                └─> patch-deployer (smoke-test, build, cleanup)
 ```
 
 The last stage is `patch-deployer`: `./gradlew test`, `./gradlew buildAndroid`,
 `./gradlew generatePatchesList`, CLI verification and cleanup.
 
-Launch one specialist at a time. After each stage, read its output file and
-apply the gate. Continue automatically when the gate passes.
+Launch `apk-recon` and `apk-decompiler` simultaneously at `t=0`. If `apk-recon`
+detects standard universal targets or existing matching fingerprints via
+`tools/fingerprints.py`, cancel/skip heavy `jadx` decompilation and jump straight
+to `patch-writer`. When multiple independent features are requested (e.g., ads,
+premium unlock, telemetry), dispatch parallel `target-hunter` and `patch-writer`
+subagents per feature domain. After each stage, read its compact JSON/markdown
+output and apply the gate. Continue automatically when the gate passes.
 
 | Stage | Pass gate | Pause on |
 |---|---|---|
-| `apk-recon` | `notes/recon.md` records packageName, versionName, minSdkVersion, targetSdkVersion and the Play ID (or why it is unavailable) | bundle unreadable, package/version missing |
-| `apk-decompiler` | `decompiled/` and `smali/` are both non-empty | zero sources or smali, tool failure |
-| `target-hunter` | `notes/targets.md` has a feasibility verdict, full smali descriptor, instruction evidence and a candidate fingerprint | server-side verdict, no target, two equally likely targets |
+| `apk-recon` | `workspace/<app>/recon.json` records packageName, versionName, minSdkVersion, targetSdkVersion and the Play ID (or why it is unavailable) | bundle unreadable, package/version missing |
+| `apk-decompiler` | `workspace/<app>/jadx/` and `workspace/<app>/apktool/` are non-empty (unless skipped by universal fast path) | zero sources or smali, tool failure |
+| `target-hunter` | `workspace/<app>/targets.json` has a feasibility verdict, full smali descriptor, instruction evidence and a candidate fingerprint | server-side verdict, no target, two equally likely targets |
 | `patch-writer` | patch and `Fingerprints.kt` exist; `Constants.kt` has packageName, versionName and minSdk (targetSdk recorded); docs gate satisfied; `test` and `buildAndroid` pass; metadata valid | build still fails after 3 self-heal attempts, empty `compatiblePackages` |
 | `patch-deployer` | CLI test patch reports 0 failures; signing checks pass; cleanup done; device install verified when requested | patch failures, signing/install failure, cleanup unsafe |
 

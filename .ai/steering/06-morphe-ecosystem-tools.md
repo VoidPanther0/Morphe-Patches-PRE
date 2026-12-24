@@ -184,7 +184,7 @@ cd ..
 # Patch with the built MPP.
 java -Xms1024m -jar morphe-desktop/build/libs/morphe-desktop*-all.jar patch \
   --patches patches/build/libs/patches*.mpp \
-  --out analysis/<app>/builds/<app>-desktop-check.apk \
+  --out workspace/<app>/builds/<app>-desktop-check.apk \
   "<input.apk>"
 ```
 

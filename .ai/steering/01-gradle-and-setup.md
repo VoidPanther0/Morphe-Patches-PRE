@@ -24,14 +24,19 @@ If the wrapper prints a Java version below 21, fix `JAVA_HOME` before building.
 
 ## Repository build
 
+Always run Gradle with `--daemon --build-cache --parallel --configuration-cache`,
+and run `./gradlew test` smoke checks before `buildAndroid`:
+
 ```bash
-./gradlew buildAndroid
-./gradlew check
+./gradlew test --daemon --build-cache --parallel --configuration-cache
+./gradlew buildAndroid --daemon --build-cache --parallel --configuration-cache
+./gradlew check --daemon --build-cache --parallel --configuration-cache
 ```
 
-`buildAndroid` produces `patches/build/libs/patches-*.mpp` and runs
-`checkAndroidApi`, which rejects JDK APIs that do not exist on Android API 26.
-`check` runs the same API check plus the project tests.
+`test` runs unit and fingerprint smoke checks first. `buildAndroid` produces
+`patches/build/libs/patches-*.mpp` and runs `checkAndroidApi`, which rejects JDK
+APIs that do not exist on Android API 26. `check` runs the same API check plus
+the project tests.
 
 Useful tasks:
 

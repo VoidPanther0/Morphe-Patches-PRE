@@ -40,11 +40,14 @@ Never run two apps through the pipeline at once. Each app runs its own full
 chain before the next starts:
 
 ```text
-recon -> decompile -> hunt -> write -> smoke-test/build -> cleanup
+Stage 1 (bounded parallel, up to 3 APKs): recon -> decompile -> hunt
+Stage 2 (serialized Gradle builds):       write -> smoke-test/build -> cleanup
 ```
 
-Running them serially keeps `analysis/<app>/` state, build output and the
-working tree from two apps from overlapping.
+Stage 1 (`recon`, `decompile`, `hunt`) may run concurrently for up to 3 APKs at
+a time because each app is isolated under `workspace/<app>/`. Stage 2 (`write`,
+`smoke-test/build`, `cleanup`) must run **serially** per app so Gradle builds,
+`patches/build/` output, and the working tree never collide.
 
 ### Per-app key, state and isolation
 
@@ -52,8 +55,9 @@ working tree from two apps from overlapping.
    `packageName` and `versionName` read from `AndroidManifest.xml` in recon.
    Use the same slug for the folder, the `Patch-List/<App>.md` file and the
    commit scope.
-2. Keep one workspace per app: `analysis/<app>/notes/recon.md`,
-   `decompiled/`, `smali/`, `notes/targets.md`, `notes/deploy.md`.
+2. Keep one workspace per app: `workspace/<app>/notes/recon.md`,
+   `workspace/<app>/decompiled/`, `workspace/<app>/smali/`,
+   `workspace/<app>/notes/targets.md`, `workspace/<app>/notes/deploy.md`.
 3. Never copy a target, fingerprint or compatibility entry from one app's
    folder into another's. Each app gets its own `Fingerprints.kt`,
    `<Behavior>Patch.kt` and `COMPATIBILITY_<APP>` constant.
@@ -90,9 +94,9 @@ Before moving to the next app:
 
 - Remove scratch builds and extracted bundles under `workspace/`.
 - Keep only the notes and decompiled evidence the next stage still needs under
-  `analysis/<app>/`; delete stale intermediates.
+  `workspace/<app>/`; delete stale intermediates.
 - Leave `patches/build/` unstaged.
-- Confirm `git status --short` shows no APK, decompiled output or `analysis/`
+- Confirm `git status --short` shows no APK, decompiled output or `workspace/`
   content.
 
 ### Final batch report
@@ -133,7 +137,7 @@ Read the new APK's manifest and compare with the existing patch source:
 
 ```bash
 rg -n 'COMPATIBILITY_<APP>|AppTarget\(' patches/src/main/kotlin
-rg -n '<package>|<version>' "analysis/<app>/notes/recon.md"
+rg -n '<package>|<version>' "workspace/<app>/notes/recon.md"
 ```
 
 ### Resolve existing fingerprints first
@@ -202,7 +206,7 @@ match a single method (`docs/4_apis.md`, `validate`).
 
 - Delete the extracted bundle, temporary decompile output and any scratch APK
   from `workspace/`.
-- Keep `analysis/<app>/` notes for the new version.
+- Keep `workspace/<app>/notes/` for the new version.
 - Verify `git status --short` shows only the intended patch, test and
   compatibility files.
 

@@ -126,8 +126,8 @@ ShowAdsFingerprint.let { fingerprint ->
 ## Verifying in smali
 
 ```bash
-rg -n 'Lcom/example/Foo;->bar' analysis/<app>/smali
-sed -n '/\.method .*bar/,/\.end method/p' analysis/<app>/smali/com/example/Foo.smali
+rg -n 'Lcom/example/Foo;->bar' workspace/<app>/smali
+sed -n '/\.method .*bar/,/\.end method/p' workspace/<app>/smali/com/example/Foo.smali
 ```
 
 Check the descriptor, parameter count, return type, and the instruction indexes you plan to use.

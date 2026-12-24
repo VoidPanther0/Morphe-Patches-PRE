@@ -10,6 +10,7 @@ the **`software.morphe.patches` Gradle plugin 2.3.1** (`settings.gradle.kts`).
 
 Project facts:
 
+- Workspace handoff: consume compact `workspace/<app>/recon.json` and `workspace/<app>/targets.json` (or `targets-<feature>.json` in parallel feature mode). On the universal fast path (`tools/fingerprints.py` match), `jadx/` is skipped.
 - Group: detect it from `patches/build.gradle.kts`; never assume `app.template`.
 - Patch packages: use the existing package path under
   `patches/src/main/kotlin/` plus `<app>.<category>`; never assume a prefix.

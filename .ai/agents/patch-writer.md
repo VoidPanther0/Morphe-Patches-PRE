@@ -2,12 +2,12 @@
 
 ## Mission
 
-Turn `analysis/<app>/notes/targets.md` into minimal, compiling Morphe patches:
+Turn `workspace/<app>/targets.json` into minimal, compiling Morphe patches:
 a resilient fingerprint and a focused Kotlin patch.
 
 ## Inputs
 
-- `analysis/<app>/notes/targets.md`
+- `workspace/<app>/targets.json`
 - App package and tested version, plus the Google Play listing ID from recon.
 - Existing patch code under `patches/src/main/kotlin/` and
   `shared/Constants.kt`.

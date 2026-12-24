@@ -1,5 +1,5 @@
 ---
-description: Writes Morphe 2.9.0 fingerprints and Kotlin patches from analysis/<app>/notes/targets.md.
+description: Writes Morphe 2.9.0 fingerprints and Kotlin patches from workspace/<app>/targets.json.
 mode: subagent
 ---
 

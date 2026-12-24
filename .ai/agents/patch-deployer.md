@@ -17,9 +17,9 @@ what was verified.
 ## Outputs
 
 - `patches/build/libs/patches-*.mpp`
-- `analysis/<app>/builds/<app>-patched.apk`
-- `analysis/<app>/notes/deploy.md`
-- Optional logcat capture under `analysis/<app>/notes/`.
+- `workspace/<app>/builds/<app>-patched.apk`
+- `workspace/<app>/deploy.md`
+- Optional logcat capture under `workspace/<app>/`.
 
 ## Workflow
 
@@ -78,10 +78,10 @@ what was verified.
    write to a throwaway file so nothing is installed yet:
 
    ```bash
-   mkdir -p "analysis/<app>/builds"
+   mkdir -p "workspace/<app>/builds"
    java -jar bin/morphe-cli.jar patch \
      --patches "patches/build/libs/patches-<version>.mpp" \
-     --out "analysis/<app>/builds/<app>-dryrun.apk" \
+     --out "workspace/<app>/builds/<app>-dryrun.apk" \
      --validate \
      "<input.apk>"
    ```
@@ -95,7 +95,7 @@ what was verified.
    ```bash
    java -jar bin/morphe-cli.jar patch \
      --patches "patches/build/libs/patches-<version>.mpp" \
-     --out "analysis/<app>/builds/<app>-patched.apk" \
+     --out "workspace/<app>/builds/<app>-patched.apk" \
      "<input.apk>"
    ```
 
@@ -121,7 +121,7 @@ what was verified.
    DESKTOP_JAR=$(ls morphe-desktop/build/libs/morphe-desktop*-all.jar | head -n 1)
    java -Xms1024m -jar "$DESKTOP_JAR" patch \
      --patches "patches/build/libs/patches-<version>.mpp" \
-     --out "analysis/<app>/builds/<app>-desktop-check.apk" \
+     --out "workspace/<app>/builds/<app>-desktop-check.apk" \
      "<input.apk>"
    ```
 
@@ -132,7 +132,7 @@ what was verified.
 5. Install and verify.
 
    ```bash
-   adb install -r "analysis/<app>/builds/<app>-patched.apk"
+   adb install -r "workspace/<app>/builds/<app>-patched.apk"
    adb shell monkey -p <package> -c android.intent.category.LAUNCHER 1
    adb logcat -c
    adb logcat | rg -i 'morphe|AndroidRuntime|<app tag>'
@@ -155,7 +155,7 @@ what was verified.
 
 - Branch: main
 - MPP: patches/build/libs/patches-<version>.mpp
-- Patched APK: analysis/<app>/builds/<app>-patched.apk
+- Patched APK: workspace/<app>/builds/<app>-patched.apk
 - Device: <model / Android version>
 - Keystore: <path only, never the password>
 
@@ -186,13 +186,13 @@ that app. If any gate failed, keep the artifacts for debugging.
 
 Safety checks before deleting:
 
-1. The path is exactly under `analysis/<app>/` (resolve it; never follow a user
+1. The path is exactly under `workspace/<app>/` (resolve it; never follow a user
    path or a symlink outside).
 2. Print the deletion list first.
 3. Delete only generated artifacts:
-   - `analysis/<app>/decompiled/`
-   - `analysis/<app>/smali/`
-   - `analysis/<app>/apktool/`
+   - `workspace/<app>/jadx/`
+   - `workspace/<app>/apktool/smali/`
+   - `workspace/<app>/apktool/`
    - extracted DEX/smali dumps
    - temporary patched or dry-run APKs
    - blutter staging output
@@ -238,11 +238,11 @@ files. When GitHub Actions prints `Back merge main to dev (Skipped)` or
    ```bash
    git status --short
    git diff --cached --name-only
-   git status --short --ignored | rg 'analysis/|workspace/|bin/|\.env|\.apk$'
+   git status --short --ignored | rg 'workspace/|workspace/|bin/|\.env|\.apk$'
    ```
 
    A line starting with `!!` is correctly ignored. Fail the gate if
-   `analysis/`, `workspace/`, `bin/`, `.env` or any `*.apk` appears as modified,
+   `workspace/`, `workspace/`, `bin/`, `.env` or any `*.apk` appears as modified,
    staged or untracked (`M`, `A`, `??`).
 
 2. Confirm no generated file is staged: `patches-list.json`,

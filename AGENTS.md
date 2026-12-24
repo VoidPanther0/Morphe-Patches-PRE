@@ -32,7 +32,7 @@ This repository is also a self-contained APK patching workspace.
 | `.opencode/agents/` | OpenCode adapters for the canonical agents |
 | `.opencode/skills/` | Project skills loaded with the `skill` tool |
 | `tools/` | Stdlib-only Python pipeline helpers (intake, fingerprints, patch, device A/B, verify) |
-| `analysis/<app>/` | Per-app workspace. Gitignored. |
+| `workspace/<app>/` | Per-app workspace. Gitignored. |
 | `workspace/` | Scratch space. Gitignored. |
 | `_reference/` | Read-only reference clones. Gitignored. |
 | `bin/` | Local Morphe CLI JAR. Gitignored. |
@@ -48,18 +48,18 @@ recon -> decompile -> hunt targets -> write patch -> build + deploy
 | Stage | Agent | Output |
 |---|---|---|
 | Route | `MorphePatcher` | Next-stage handoff |
-| Recon | `apk-recon` | `analysis/<app>/notes/recon.md` |
-| Decompile | `apk-decompiler` | `analysis/<app>/decompiled/`, `analysis/<app>/smali/` |
-| Hunt | `target-hunter` | `analysis/<app>/notes/targets.md` |
+| Recon | `apk-recon` | `workspace/<app>/notes/recon.md` |
+| Decompile | `apk-decompiler` | `workspace/<app>/decompiled/`, `workspace/<app>/smali/` |
+| Hunt | `target-hunter` | `workspace/<app>/notes/targets.md` |
 | Write | `patch-writer` | Kotlin patch files |
-| Deploy | `patch-deployer` | MPP, patched APK, `analysis/<app>/notes/deploy.md` |
+| Deploy | `patch-deployer` | MPP, patched APK, `workspace/<app>/notes/deploy.md` |
 
 Rules:
 
 - Read `.ai/agents/<id>.md` before acting as that agent.
 - OpenCode uses the adapters in `.opencode/agents/`.
 - Claude Code and Gemini CLI enter through `CLAUDE.md` and `GEMINI.md`.
-- Check `analysis/<app>/` state before routing. Never guess the stage.
+- Check `workspace/<app>/` state before routing. Never guess the stage.
 - Never write secrets, APKs, decompiled code or build output into git.
 - MorphePatcher routes. Specialists do the work.
 - `MorphePatcher` is `mode: primary` (the main selector). The five workers are
@@ -71,13 +71,13 @@ A request that starts with `Auto-pipeline:` (or asks for the full pipeline) runs
 every stage in order without manual handoffs. It accepts one app or a batch:
 
 ```text
-Auto-pipeline: analysis/<app>/<app>.apk
+Auto-pipeline: workspace/<app>/<app>.apk
 Auto-pipeline: workspace/
 Auto-pipeline: app1.apk, app2.apk, app3.apk
 ```
 
 Inputs can be APK, APKM, XAPK or split sets. Process apps sequentially, one at a
-time, with a separate `analysis/<app>/` per app:
+time, with a separate `workspace/<app>/` per app:
 
 ```text
 apk-recon -> apk-decompiler -> target-hunter -> patch-writer
@@ -223,9 +223,7 @@ Patch-List/                  # Per-app patch lists, one markdown file per app.
 .opencode/skills/            # Project skills.
 tools/                       # Stdlib-only Python pipeline helpers.
 scripts/                     # Setup and remote decompilation.
-analysis/                    # Per-app APK workspace. Gitignored.
-_reference/                  # Shallow reference clones. Gitignored.
-workspace/                   # Scratch space. Gitignored.
+workspace/                   # Per-app APK workspace and scratch space. Gitignored.
 bin/                         # Local Morphe CLI JAR. Gitignored.
 ```
 
@@ -307,7 +305,7 @@ Run before declaring work done:
   extension. Do not disable AnimalSniffer.
 - Never commit `patches/build/`.
 - After all gates pass, clean generated decompiled artifacts and temporary APKs
-  under `analysis/<app>/` while keeping the notes. See
+  under `workspace/<app>/` while keeping the notes. See
   `.ai/steering/14-workspace-cleanup.md`.
 
 ### Pre-commit patch metadata checklist

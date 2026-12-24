@@ -1,12 +1,12 @@
 # Workspace Cleanup
 
-`analysis/<app>/` holds large, disposable artifacts from decompiling, hunting
+`workspace/<app>/` holds large, disposable artifacts from decompiling, hunting
 and patching an app. Once the app's work is verified, delete the heavy output
 and keep only the small notes needed to reproduce a finding. Cleanup is
 automatic, but it is gated: it never runs on a failed build or patch.
 
 All cleanup happens on `main`. It is part of the deploy stage, after
-`patch-deployer` has written `analysis/<app>/notes/deploy.md`.
+`patch-deployer` has written `workspace/<app>/notes/deploy.md`.
 
 ## Cleanup gate
 
@@ -27,32 +27,32 @@ A skipped smoke test because the APK fixture is absent is not a pass either.
 
 Every deletion is shown and checked first:
 
-1. **Path check.** The resolved path is under `analysis/<app>/`. Reject anything
+1. **Path check.** The resolved path is under `workspace/<app>/`. Reject anything
    outside it.
 2. **No user path.** The path is not a repo source directory (`patches/`,
    `extensions/`, `tools/`, `docs/`, `bin/`, `scripts/`), not the home
    directory, and not a path the user supplied explicitly.
 3. **Dry run.** List what would be deleted with sizes, e.g.
-   `du -sh analysis/<app>/decompiled`, and print it for the log in `deploy.md`.
+   `du -sh workspace/<app>/decompiled`, and print it for the log in `deploy.md`.
 4. **Delete.** Only after 1-3 pass, remove the listed paths.
 
 ## Delete: temporary artifacts
 
-- `analysis/<app>/decompiled/` — jadx output.
-- `analysis/<app>/smali/` — baksmali output.
-- `analysis/<app>/apktool/` — apktool output.
+- `workspace/<app>/decompiled/` — jadx output.
+- `workspace/<app>/smali/` — baksmali output.
+- `workspace/<app>/apktool/` — apktool output.
 - Extracted DEX and smali dumps outside the directories above.
-- Temporary patched and dry-run APKs under `analysis/<app>/builds/`
+- Temporary patched and dry-run APKs under `workspace/<app>/builds/`
   (for example `<app>-dryrun.apk`, `<app>-desktop-check.apk`).
 - blutter staging output.
 - Pulled split APKs (`*.apk` split by ABI, density or language).
 
 ## Keep: lightweight metadata
 
-- `analysis/<app>/notes/recon.md` — package, version, SDKs, Play ID.
-- `analysis/<app>/notes/targets.md` — smali descriptors, evidence, candidate
+- `workspace/<app>/notes/recon.md` — package, version, SDKs, Play ID.
+- `workspace/<app>/notes/targets.md` — smali descriptors, evidence, candidate
   fingerprints.
-- `analysis/<app>/notes/deploy.md` — build, patch and verification results.
+- `workspace/<app>/notes/deploy.md` — build, patch and verification results.
 - The final MPP: `patches/build/libs/patches-*.mpp`.
 - Small evidence snippets (a few smali lines, a stack trace, a logcat excerpt)
   needed to reproduce a finding.
@@ -119,7 +119,7 @@ stop and fix the ignore or remove the file before committing.
 
 ## Report
 
-Record the outcome in `analysis/<app>/notes/deploy.md`:
+Record the outcome in `workspace/<app>/notes/deploy.md`:
 
 ```markdown
 ## Cleanup

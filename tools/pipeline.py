@@ -29,6 +29,7 @@ wrong-version tool, and this names which one.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import os
 import shutil
 import subprocess
@@ -245,6 +246,20 @@ def loop(args) -> int:
 
     stages: list[tuple[str, list[str], dict | None]] = []
 
+    base_apk = apks_dir / "base.apk"
+    if not base_apk.exists() and apks_dir.exists():
+        found_apks = sorted(apks_dir.glob("*.apk"))
+        if found_apks:
+            base_apk = found_apks[0]
+    if base_apk.exists() and (APPDATA_DIR / f"{key}.yml").exists():
+        stages.append(
+            (
+                "dex fingerprint gate",
+                [PY, str(TOOLS_DIR / "dexcheck.py"), "--apk", str(base_apk), "--app", key],
+                None,
+            )
+        )
+
     if not args.skip_build:
         stages.append(
             (
@@ -302,6 +317,64 @@ def loop(args) -> int:
     return 0
 
 
+def decompile_concurrent(apk: Path, out_dir: Path, *, need_resources: bool = False) -> int:
+    """Run jadx and apktool concurrently into workspace/<app>/."""
+    if not apk.is_file():
+        raise ToolError(f"APK not found: {apk}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    jadx_out = out_dir / "decompiled"
+    apktool_out = out_dir / "smali"
+
+    jadx_cmd = ["jadx", "--no-debug-info", "--deobf-min", "3", "-d", str(jadx_out), str(apk)]
+    apktool_argv = common.resolve_apktool()
+    apktool_cmd = [*apktool_argv, "d", "-f"]
+    if not need_resources:
+        apktool_cmd.append("--no-res")
+    apktool_cmd += ["-o", str(apktool_out), str(apk)]
+
+    def _run_tool(label: str, cmd: list[str], env: dict | None = None) -> tuple[str, int]:
+        info(f"[{label}] $ {' '.join(cmd)}")
+        proc = subprocess.run(cmd, env=env, cwd=str(REPO_ROOT))
+        return label, proc.returncode
+
+    head(f"concurrent decompile -> {out_dir}")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        futs = [
+            pool.submit(_run_tool, "jadx", jadx_cmd),
+            pool.submit(_run_tool, "apktool", apktool_cmd, jbr_env()),
+        ]
+        rcs = [f.result() for f in futs]
+
+    failed = [(lbl, rc) for lbl, rc in rcs if rc != 0]
+    if failed:
+        for lbl, rc in failed:
+            fail(f"{lbl} exited {rc}")
+        return failed[0][1]
+    ok(f"decompiled to {jadx_out} and {apktool_out}")
+    return 0
+
+
+def update_app_fast(apk: Path, app_key: str, *, need_resources: bool = False, skip_decompile: bool = False) -> int:
+    """Update-app fast path: recon + zero-Gradle dexcheck; skip decompile if all fingerprints resolve."""
+    from intake import recon_apk
+
+    out_dir = REPO_ROOT / "workspace" / app_key
+    recon_apk(apk, out_dir=out_dir, app_key=app_key)
+
+    rc = _stage(
+        "dex fingerprint gate",
+        [PY, str(TOOLS_DIR / "dexcheck.py"), "--apk", str(apk), "--app", app_key],
+    )
+    if rc == 0:
+        ok("all fingerprints resolved against new APK — skipping decompilation")
+        return 0
+
+    warn("one or more fingerprints failed to resolve")
+    if skip_decompile:
+        return rc
+    return decompile_concurrent(apk, out_dir, need_resources=need_resources)
+
+
 # --------------------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------------------
@@ -322,6 +395,17 @@ def main(argv: list[str]) -> int:
     x.add_argument("--method", help="single method name to check")
     x.add_argument("--return", dest="ret", help="expected return type")
     x.add_argument("--params", help="comma-separated parameter descriptors")
+
+    dec = sub.add_parser("decompile", help="run jadx and apktool concurrently into workspace/<app>/")
+    dec.add_argument("--apk", required=True, type=Path, help="APK to decompile")
+    dec.add_argument("--app", help="app key (default: APK stem)")
+    dec.add_argument("--with-res", action="store_true", help="run full apktool d (without --no-res) for resource/manifest IDs")
+
+    ua = sub.add_parser("update-app", help="Update-app fast path: recon + dexcheck, skip decompile if fingerprints resolve")
+    ua.add_argument("--apk", required=True, type=Path, help="new APK path")
+    ua.add_argument("--app", required=True, help="appdata key (tools/appdata/<key>.yml)")
+    ua.add_argument("--with-res", action="store_true", help="if decompile is needed, include resources")
+    ua.add_argument("--skip-decompile", action="store_true", help="do not decompile even if fingerprints fail")
 
     l = sub.add_parser("loop", help="build -> gate -> apply -> install -> A/B")
     l.add_argument("--package", required=True)
@@ -354,6 +438,16 @@ def main(argv: list[str]) -> int:
         if args.params is not None:
             cmd += ["--params", args.params]
         return _stage("dex pre-check", cmd)
+    if args.command == "decompile":
+        key = args.app or args.apk.stem
+        return decompile_concurrent(args.apk, REPO_ROOT / "workspace" / key, need_resources=args.with_res)
+    if args.command == "update-app":
+        return update_app_fast(
+            args.apk,
+            args.app,
+            need_resources=args.with_res,
+            skip_decompile=args.skip_decompile,
+        )
     return loop(args)
 
 

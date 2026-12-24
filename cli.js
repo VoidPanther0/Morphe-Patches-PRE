@@ -79,8 +79,17 @@ function removable(target, rel) {
   const parts = rel.split("/");
   if (parts.some((p) => p === "" || p === "." || p === ".." || p.includes("\\"))) return false;
   if (![...managedRoots, ...mirrorDirs].includes(parts[0]) && !topFiles.includes(rel)) return false;
-  const parent = fs.realpathSync(path.dirname(resolve(target, rel)));
-  return parent.startsWith(fs.realpathSync(target) + path.sep) || topFiles.includes(rel);
+  const parentDir = path.dirname(resolve(target, rel));
+  if (!fs.existsSync(parentDir)) return false;
+  const parent = fs.realpathSync(parentDir);
+  const realTarget = fs.realpathSync(target);
+  if (process.platform === "win32") {
+    return (
+      parent.toLowerCase().startsWith(realTarget.toLowerCase() + path.sep) ||
+      topFiles.includes(rel)
+    );
+  }
+  return parent.startsWith(realTarget + path.sep) || topFiles.includes(rel);
 }
 
 function walk(dir, prefix, desired) {
@@ -209,7 +218,12 @@ function writeManifest(target, state) {
 }
 
 function install(target, update) {
-  if (target === root || target.startsWith(root + path.sep)) {
+  const sameOrInside =
+    process.platform === "win32"
+      ? target.toLowerCase() === root.toLowerCase() ||
+        target.toLowerCase().startsWith(root.toLowerCase() + path.sep)
+      : target === root || target.startsWith(root + path.sep);
+  if (sameOrInside) {
     fail(`Target must be outside the package: ${target}`);
   }
   if (fs.existsSync(target) && !fs.statSync(target).isDirectory()) {
@@ -318,6 +332,7 @@ function commandVersion(command, args) {
   const result = spawnSync(command, args, {
     encoding: "utf8",
     shell: process.platform === "win32",
+    timeout: 5000,
   });
   if (result.error || result.status !== 0) return null;
   const text = `${result.stdout || ""}${result.stderr || ""}`.trim();

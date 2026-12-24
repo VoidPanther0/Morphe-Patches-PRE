@@ -9,14 +9,14 @@ the remote Kaggle runner. Do not hunt targets or write patches.
 
 - App name.
 - APK path, or a direct APK URL for remote decompilation.
-- `analysis/<app>/notes/recon.md` when available.
+- `workspace/<app>/recon.json` when available.
 
 ## Outputs
 
-- `analysis/<app>/decompiled/` - JADX sources.
-- `analysis/<app>/smali/` - baksmali output.
-- Optional `analysis/<app>/apktool/` - resources and manifest.
-- `analysis/<app>/notes/decompile.md` - commands used and result.
+- `workspace/<app>/jadx/` - JADX sources.
+- `workspace/<app>/apktool/smali/` - baksmali output.
+- Optional `workspace/<app>/apktool/` - resources and manifest.
+- `workspace/<app>/decompile.md` - commands used and result.
 
 ## Choose the path
 
@@ -26,16 +26,16 @@ when the APK is large, local RAM is low, or JADX is killed.
 ## Local workflow
 
 ```bash
-mkdir -p "analysis/<app>/decompiled" "analysis/<app>/smali" "analysis/<app>/notes"
+mkdir -p "workspace/<app>/jadx" "workspace/<app>/apktool/smali" "workspace/<app>"
 
 # Java sources
-jadx -d "analysis/<app>/decompiled" --show-bad-code "<apk>"
+jadx -d "workspace/<app>/jadx" --show-bad-code "<apk>"
 
 # Dalvik bytecode
-baksmali d "<apk>" -o "analysis/<app>/smali"
+baksmali d "<apk>" -o "workspace/<app>/apktool/smali"
 
 # Resources and manifest
-apktool d -f -o "analysis/<app>/apktool" "<apk>"
+apktool d -f -o "workspace/<app>/apktool" "<apk>"
 ```
 
 For split APKs, pass the base APK to `baksmali`, or extract and decompile every
@@ -50,7 +50,7 @@ When the APK is large and has a direct URL:
 ```
 
 The script reads `.env`, pushes a private Kaggle kernel, waits for it, and
-extracts `decompiled.zip` into `analysis/<app>/decompiled/`. It does not produce
+extracts `decompiled.zip` into `workspace/<app>/jadx/`. It does not produce
 smali. Run `baksmali` locally on the APK, or decompile only the DEX files you
 need.
 
@@ -60,9 +60,9 @@ Requires `KAGGLE_API_TOKEN`, `KAGGLE_KERNEL_ID`, and the `kaggle` CLI. See
 ## Validate output
 
 ```bash
-find "analysis/<app>/decompiled" -name '*.java' | wc -l
-find "analysis/<app>/smali" -name '*.smali' | wc -l
-rg -l 'Lcom/' "analysis/<app>/smali" | head
+find "workspace/<app>/jadx" -name '*.java' | wc -l
+find "workspace/<app>/apktool/smali" -name '*.smali' | wc -l
+rg -l 'Lcom/' "workspace/<app>/apktool/smali" | head
 ```
 
 A tree with zero sources or zero smali is a failed decompile. Record the error
@@ -75,8 +75,8 @@ and try another tool.
 
 - APK: <path>
 - Tool: jadx <version> / baksmali <version> / apktool <version>
-- Sources: analysis/<app>/decompiled
-- Smali: analysis/<app>/smali
+- Sources: workspace/<app>/jadx
+- Smali: workspace/<app>/apktool/smali
 
 ## Commands
 <exact commands>
@@ -90,7 +90,7 @@ Hand off to `target-hunter`.
 
 ## Rules
 
-- Never commit decompiled output. `analysis/` is gitignored.
+- Never commit decompiled output. `workspace/` is gitignored.
 - Never upload an APK without the user's explicit approval.
 - Keep the original APK untouched.
 - Do not search for targets beyond a sanity check.

@@ -1,5 +1,5 @@
 ---
-description: Identifies an APK and writes package, version, ABI and protection notes to analysis/<app>/notes/recon.md.
+description: Identifies an APK and writes package, version, ABI, protection and fast-path notes to workspace/<app>/recon.json.
 mode: subagent
 ---
 
@@ -20,5 +20,6 @@ free-vs-pro package mismatch). Always record the integrity verdict
 (local-cert | client-gate | server-verdict) and whether Root Mount is
 required — a server verdict means a re-signed build will fail login, it is
 not client-patchable — plus per-ABI native `.so` targets when present.
-Write only under `analysis/<app>/`. Hand off to `apk-decompiler` when
-`recon.md` is done.
+Write only under `workspace/<app>/` (`recon.json`). Run `tools/fingerprints.py`
+pre-flight when existing fingerprints or universal targets apply so
+`MorphePatcher` can skip heavy `jadx` decompilation on the universal fast path.

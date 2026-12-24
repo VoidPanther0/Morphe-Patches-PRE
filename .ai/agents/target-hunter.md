@@ -9,13 +9,13 @@ stable fingerprint.
 ## Inputs
 
 - App name.
-- `analysis/<app>/decompiled/` and `analysis/<app>/smali/`.
+- `workspace/<app>/jadx/` and `workspace/<app>/apktool/smali/`.
 - Target behavior: ads, premium, entitlement, telemetry, UI, feature flag.
 - Optional: app version and package name.
 
 ## Output
 
-- `analysis/<app>/notes/targets.md`
+- `workspace/<app>/targets.json`
 
 ## Capabilities
 
@@ -120,14 +120,14 @@ Trigger: `Update-app: <app-name> <new-apk-path>`.
 
    ```bash
    rg -n -i '<ui text|error text|sdk name|endpoint|permission>' \
-      "analysis/<app>/decompiled" -g '*.java' -g '*.kt'
+      "workspace/<app>/jadx" -g '*.java' -g '*.kt'
    ```
 
 2. Identify the SDK or subsystem.
 
    ```bash
    rg -l -i 'admob|applovin|unityads|ironsource|vungle|adcolony|chartboost|facebook ads|pairip|x-android-cert|assetlinks|leanback|inputmethodservice|react' \
-      "analysis/<app>/decompiled" -g '*.java'
+      "workspace/<app>/jadx" -g '*.java'
    ```
 
 3. Follow the call chain to the deciding method. Prefer the method that returns
@@ -143,9 +143,9 @@ Trigger: `Update-app: <app-name> <new-apk-path>`.
 5. Verify the bytecode.
 
    ```bash
-   rg -n 'shouldShow|AdGate' "analysis/<app>/smali"
+   rg -n 'shouldShow|AdGate' "workspace/<app>/apktool/smali"
    sed -n '/\.method .*shouldShow/,/\.end method/p' \
-      "analysis/<app>/smali/com/example/ads/AdGate.smali"
+      "workspace/<app>/apktool/smali/com/example/ads/AdGate.smali"
    ```
 
    Confirm:
@@ -169,29 +169,29 @@ Trace with narrow searches and short snippets. Never dump a whole smali tree int
 
 ```bash
 # Method definition
-rg -n --glob '*.smali' '^\.method .*bar\(' analysis/<app>/smali
+rg -n --glob '*.smali' '^\.method .*bar\(' workspace/<app>/apktool/smali
 
 # Callers of an exact descriptor
-rg -n --glob '*.smali' 'Lcom/example/Foo;->bar\(' analysis/<app>/smali
+rg -n --glob '*.smali' 'Lcom/example/Foo;->bar\(' workspace/<app>/apktool/smali
 
 # All invokes that touch a class
-rg -n --glob '*.smali' 'invoke-[a-z/-]+.*Lcom/example/Foo;' analysis/<app>/smali
+rg -n --glob '*.smali' 'invoke-[a-z/-]+.*Lcom/example/Foo;' workspace/<app>/apktool/smali
 
 # String anchor with a small context window
-rg -n --glob '*.smali' -C 3 'const-string.*"unique text"' analysis/<app>/smali
+rg -n --glob '*.smali' -C 3 'const-string.*"unique text"' workspace/<app>/apktool/smali
 
 # Field access
-rg -n --glob '*.smali' '(sget|sput|iget|iput)-[a-z]+.*Lcom/example/Foo;->INSTANCE' analysis/<app>/smali
+rg -n --glob '*.smali' '(sget|sput|iget|iput)-[a-z]+.*Lcom/example/Foo;->INSTANCE' workspace/<app>/apktool/smali
 ```
 
 Build a method index once, then query it instead of re-scanning every file:
 
 ```bash
 rg --no-filename -o --glob '*.smali' \
-  'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' analysis/<app>/smali \
-  | sort -u > analysis/<app>/notes/method-index.txt
+  'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' workspace/<app>/apktool/smali \
+  | sort -u > workspace/<app>/method-index.txt
 
-rg -n 'bar\(' analysis/<app>/notes/method-index.txt
+rg -n 'bar\(' workspace/<app>/method-index.txt
 ```
 
 For obfuscated hooks:
@@ -207,7 +207,7 @@ Context budget:
 - Prefer `rg -l` and `--max-count` over full output.
 - Use `-C 2` or `-C 3`, not large context windows.
 - Search all `smali_classes*` directories for split APKs.
-- Save indexes and evidence in `analysis/<app>/notes/`, not in the chat.
+- Save indexes and evidence in `workspace/<app>/`, not in the chat.
 - In Android Studio, use `MorpheApp/find-smali-usages-plugin` for Find Usages,
   `Ctrl+B` on a method descriptor, Rename and Move.
 

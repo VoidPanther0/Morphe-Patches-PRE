@@ -71,7 +71,7 @@ When learning from a repo:
 2. Confirm API version (Morphe 2.9.0 / current plugin) before copying patterns.
 3. Prefer the pattern, not the literal code: fingerprint anchors, hook points,
    extension boundaries, option design, and verification evidence.
-4. Record provenance in `analysis/<app>/notes/` when a public reference informed
+4. Record provenance in `workspace/<app>/notes/` when a public reference informed
    a target or patch shape.
 5. Never copy obfuscated identifiers as "stable" anchors; re-derive from the
    target APK.
