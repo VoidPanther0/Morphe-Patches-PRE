@@ -70,6 +70,21 @@ string search.
    `targetSdkVersion`. All five are required output. Never write `null` for a
    value that the manifest declares.
 
+   Form-factor & variant signals (record when present):
+
+   ```bash
+   rg -n 'LEANBACK_LAUNCHER|android\.software\.leanback|android\.hardware\.type\.television' "analysis/<app>/manifest/AndroidManifest.xml"
+   rg -n 'android\.permission\.BIND_INPUT_METHOD|InputMethodService' "analysis/<app>/manifest/AndroidManifest.xml"
+   unzip -l "<apk>" | rg -i 'index\.android\.bundle|libhermes\.so|libreactnativejni\.so'
+   strings "<apk>" | rg -i 'okhttp|mmkv|react-native|ReactAndroid'
+   ```
+
+   Detect Android TV (`LEANBACK_LAUNCHER` / leanback/TV feature), IME apps
+   (`InputMethodService` / `BIND_INPUT_METHOD`), React Native bundles
+   (`index.android.bundle` plus OkHttp/MMKV/React Native signals), and
+   free-vs-pro variant package mismatches (manifest package vs Play/listing ID
+   or known variant suffix like `.lite`/`.pro`/`.free`; record both IDs).
+
 5. Record in `recon.md`:
    - packageName from the APK manifest (required)
    - versionName and versionCode (required)
@@ -82,8 +97,11 @@ string search.
    - permissions that matter
    - signing certificate digest
    - file type: APK, APKM, XAPK, split APK
-   - detected protections: packers, PairIP, Play Integrity, signature checks,
+   - form factor / app type: phone | Android TV (`LEANBACK_LAUNCHER`/leanback) | IME (`InputMethodService`/`BIND_INPUT_METHOD`) | other; note React Native (`index.android.bundle` + OkHttp/MMKV) when present
+   - variant: free/pro/lite/TV package ID mismatch evidence (manifest package vs Play/listing/known variant suffix)
+   - detected protections: packers, PairIP (`com.pairip.*` license/VM checks), Play Integrity, signature checks,
      root/emulator checks, certificate pinning, native guards
+   - re-sign auth/header checks: `X-Android-Cert` signature pinning, Digital Asset Links / OAuth Custom Tab fallback failures after re-sign
    - entitlement model: client-side vs server-side vs mixed (see gate below)
    - native JNI/clone guards: evidence and chosen strategy (original-package vs side-by-side clone)
    - provenance/blocklist triage: upstream source notes and non-patchable constraints
@@ -106,9 +124,17 @@ string search.
    ```bash
    strings "<apk>" | rg -i 'pairip|integrity|appcheck|attest|rootbeer|frida|emulator|signature|packer|jiagu|bangcle|naga'
    unzip -l "<apk>" | rg -i 'libpairip|libjiagu|libshella|libnaga|classes[0-9]*\.dex'
+   rg -n 'com\.pairip|LicenseClient|LicenseActivity' "analysis/<app>/manifest" "analysis/<app>/decompiled" -g '*.smali' -g '*.xml' -g '*.java' -g '*.kt'
+   strings "<apk>" | rg -i 'X-Android-Cert|assetlinks\.json|digital.?asset.?links|/.well-known/assetlinks'
    ```
 
-   Say "none found by strings" rather than "no protection".
+   Say "none found by strings" rather than "no protection". Record Google
+   PairIP signals (`com.pairip.*`, `LicenseClient`/`LicenseActivity`, VM/license
+   checks, `libpairip`/pairip dex entries) alongside Play Integrity and Firebase
+   App Check. Also flag re-sign auth/header checks: `X-Android-Cert` signature
+   pinning headers and Digital Asset Links / OAuth Custom Tab fallback flows
+   that fail after re-signing (manifest intent filters, `assetlinks.json`
+   references, browser/Custom Tab auth handlers).
 
 7. Classify entitlement and patchability early (client-side vs server-side gate).
 
@@ -167,6 +193,9 @@ string search.
      `Build.FINGERPRINT`.
    - **Play Integrity / SafetyNet / PairIP** - `integrity`, `safetynet`,
      `attest`, `pairip`, `licensecheck`, `com.android.vending.CHECK_LICENSE`.
+     For Google PairIP, also check `com.pairip.*` classes (`LicenseClient`,
+     `LicenseActivity`/VM/license checks), `libpairip` natives, and pairip dex
+     markers; record whether the check is local/license-gate vs server verdict.
    - **Firebase App Check** - `appcheck`, `AppCheckProvider`,
      `PlayIntegrityAppCheckProvider`, `firebase-appcheck`, debug-provider
      strings. Also check for `google-services.json` in the APK, the
@@ -192,6 +221,11 @@ string search.
 
    Firebase certificate spoofing (original SHA-1 sent as `X-Android-Cert`)
    is a separate client-side check from App Check verdicts; record both.
+   - **Re-sign auth / header checks** - `X-Android-Cert` HTTP header signature
+     pinning (server rejects cert hash of re-signed build) and Digital Asset
+     Links OAuth failures after re-sign (Custom Tab / browser fallback where
+     app-verified links or OAuth redirect trust breaks; check `assetlinks.json`
+     refs, `/.well-known/assetlinks.json`, and Custom Tab/AuthTab handlers).
    - **Certificate / SSL pinning** - `OkHttp CertificatePinner`, a custom
      `X509TrustManager`, or `network_security_config.xml` pin sets.
    - **Native protections** - `libpairip`, packer libraries, anti-debug strings,
@@ -223,13 +257,19 @@ string search.
 ## Security checks
 - Signature verification: <evidence or none found>
 - Root / Frida / emulator: <evidence or none found>
-- Play Integrity / PairIP: <evidence or none found>
+- Play Integrity / PairIP: <evidence or none found; include com.pairip.* license/VM checks>
 - Firebase App Check: <evidence or none found>
 - Integrity verdict: local-cert | client-gate | server-verdict | PASS-ROOTONLY (Root Mount required: yes | no | unknown)
+- Re-sign auth / header checks: <X-Android-Cert header pinning / Digital Asset Links OAuth Custom Tab fallback / none found>
 - SSL / certificate pinning: <evidence or none found>
 
 ## Native targets
 <per-ABI .so list with SHA-256 and notable embedded strings, or "none found">
+
+## Form factor / variant
+- Form factor: <phone | Android TV LEANBACK_LAUNCHER | IME InputMethodService | other>
+- React Native: <yes/no; index.android.bundle + OkHttp/MMKV signals>
+- Variant/package IDs: <manifest package vs Play/listing/variant suffix; free-vs-pro mismatch evidence>
 
 ## Entitlement gate
 - Model: CLIENT-SIDE | MIXED | SERVER-SIDE | INCONCLUSIVE

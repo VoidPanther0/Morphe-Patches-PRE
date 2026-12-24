@@ -314,6 +314,15 @@ def main(argv: list[str]) -> int:
     d = sub.add_parser("doctor", help="check the environment is ready to patch")
     d.add_argument("--fix", action="store_true", help="fetch the pinned desktop CLI if missing")
 
+    x = sub.add_parser("dexcheck", help="pre-check pinned class/method descriptors in APK/APKM/XAPK DEX (no Gradle/jadx)")
+    x.add_argument("--apk", required=True, type=Path, help="APK/APKM/XAPK/APKS to scan")
+    x.add_argument("--app", help="appdata key (tools/appdata/<key>.yml)")
+    x.add_argument("--spec", type=Path, help="YAML spec path")
+    x.add_argument("--class", dest="cls", help="single class descriptor to check")
+    x.add_argument("--method", help="single method name to check")
+    x.add_argument("--return", dest="ret", help="expected return type")
+    x.add_argument("--params", help="comma-separated parameter descriptors")
+
     l = sub.add_parser("loop", help="build -> gate -> apply -> install -> A/B")
     l.add_argument("--package", required=True)
     l.add_argument("--key", help="appdata key (default: derived from --package)")
@@ -330,6 +339,21 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv[1:])
     if args.command == "doctor":
         return doctor(args.fix)
+    if args.command == "dexcheck":
+        cmd = [PY, str(TOOLS_DIR / "dexcheck.py"), "--apk", str(args.apk)]
+        if args.app:
+            cmd += ["--app", args.app]
+        if args.spec:
+            cmd += ["--spec", str(args.spec)]
+        if args.cls:
+            cmd += ["--class", args.cls]
+        if args.method:
+            cmd += ["--method", args.method]
+        if args.ret:
+            cmd += ["--return", args.ret]
+        if args.params is not None:
+            cmd += ["--params", args.params]
+        return _stage("dex pre-check", cmd)
     return loop(args)
 
 

@@ -158,6 +158,8 @@ compiled Android resources and `resources.arsc`. Docs: `docs/4_apis.md`.
   stripping, MicroG/GMS spoof, refresh rate): `references/universal-patches.md`.
 - Media player behaviours (background play/PiP, long-press speed, gestures,
   AMOLED/Material You, startup toast): `references/media-player-patches.md`.
+- Modern stacks/form factors (PairIP, X-Android-Cert spoof, RN OkHttp/MMKV,
+  Android TV/IME hooks, companion-bundle interop): `references/modern-stacks-and-form-factors.md`.
 
 For other non-Java runtimes see `.ai/steering/07-multi-runtime-patching.md`;
 for advanced options, SDK hooks and overlays see
@@ -355,9 +357,9 @@ execute {
         method.addInstructions(
             index + 1,
             """
-                const/4 t0, 0x0
-                invoke-static { t0 }, L<group-path>/extension/AdsPatch;->shouldShowAds(Z)Z
-                move-result t0
+                const/4 v0, 0x0
+                invoke-static { v0 }, L<group-path>/extension/AdsPatch;->shouldShowAds(Z)Z
+                move-result v0
             """,
         )
     }
@@ -379,6 +381,12 @@ Hook rules:
   `t0`, `t1`, ... They are replaced with free registers and never collide with
   the original code. `addInstruction()` and `replaceInstruction()` do not
   accept temporary registers.
+- Anti-pattern: never inject raw `t0`/`t1` register names into plain smali
+  (`addInstruction()`, `replaceInstruction()`, `addMethod()`, hand-written
+  `.smali` strings). Use valid `vN`/`pN` registers only: compute/reuse a real
+  free register (`registerCount`, method argument registers, or
+  `getFreeRegisterProvider`/`addFreeRegisters(Int)` when required) and keep
+  4-bit/range invoke limits in mind.
 - Use `ExternalLabel("name", target)` when added smali jumps to existing code.
 - Use `addInstructionsAtControlFlowLabel(index, smali)` when the new code must
   run when an existing branch targets that index. Plain `addInstructions()`
@@ -393,6 +401,9 @@ Hook rules:
 - For resources, prefer `resourceXml(path)` over `document(path)`.
   Call `decode(...)` before listing or walking a resource directory.
 - Add `validate`-guarded checks for development-only assertions.
+- For native `.so` patches, load `native-so-patching` and cover every shipped
+  ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, plus any other present ABI);
+  never patch arm64 only. Fail when a targeted ABI is present but unmatched.
 
 ### 6. Extension code
 
@@ -540,7 +551,8 @@ These are the 2.9.0 behaviors that change how patch code is written. Re-check
 - `references/universal-patches.md` - Example universal patch patterns and when to avoid them.
 - `references/media-player-patches.md` - Common interaction hooks for media and player-style apps.
 - `references/smoke-testing.md` - Required Gradle smoke-test template/gate for every new or changed patch.
-- `references/telemetry-and-cloning.md` - Generic telemetry kill-switch, WebView ad/cookie blocking, side-by-side clone, and version-code bump patterns.
+- `references/telemetry-and-cloning.md` - Generic telemetry kill-switch,
+- `references/modern-stacks-and-form-factors.md` - PairIP/X-Android-Cert spoofing, React Native OkHttp/MMKV hooks, Android TV/IME form-factor patterns, companion-bundle interop. WebView ad/cookie blocking, side-by-side clone, and version-code bump patterns.
 - `.ai/steering/06-morphe-ecosystem-tools.md` - Official MorpheApp tools and upstream utility imports.
 - `.ai/steering/08-advanced-patch-patterns.md` - Options, manifest/resource hooks, complex control flow.
 - `.ai/steering/16-smoke-testing-and-provenance.md` - Pre-release smoke gate, PROJECT_CONTEXT/provenance, checksum hygiene, blocklist triage.

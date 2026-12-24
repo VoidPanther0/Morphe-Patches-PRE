@@ -17,6 +17,8 @@ this skill is for plain native libraries loaded with `System.loadLibrary`.
 - A `System.loadLibrary("<name>")` call site with no matching managed logic
 - TLS/SNI behaviour that smali cannot explain (custom Go/Rust networking
   stack inside the `.so`)
+- Enumerate every shipped ABI directory (`arm64-v8a`, `armeabi-v7a`, `x86_64`,
+  plus any other present ABI such as `x86`) before choosing offsets.
 
 ## Two layers (pick per use case)
 
@@ -32,6 +34,10 @@ settings-UI host activates the runtime layer.
 
 ## Non-negotiable rules
 
+- Cover all shipped ABIs, not arm64 only. Scan `lib/` and patch every ABI that
+  ships the target `.so` (minimum expected set when present: `arm64-v8a`,
+  `armeabi-v7a`, `x86_64`; also handle `x86`/other ABIs if shipped). A patch
+  that edits only one ABI is incomplete.
 - Byte-assert every write: expected bytes at offset, exact occurrence count,
   per ABI. On mismatch throw with app version, `.so` SHA-256, ABI, offset,
   expected and observed bytes. Never carry an offset across app versions.
@@ -54,15 +60,19 @@ settings-UI host activates the runtime layer.
 ## Workflow
 
 1. Recon records ABI list, `.so` SHA-256 per ABI, embedded string offsets
-   and the `loadLibrary` call site (`apk-reverse-engineer`).
+   and the `loadLibrary` call site (`apk-reverse-engineer`). Enumerate all
+   `lib/<abi>/` dirs that contain the target `.so`; do not assume arm64-only.
 2. Derive slots from the exact build: string offsets in `.rodata` and every
-   code site that materialises the string length, per ABI.
-3. Build-time patches assert-then-write and count the sites; a zero or
-   unexpected count fails the patch, never silently skips.
+   code site that materialises the string length, per ABI (arm64-v8a, armeabi-v7a,
+   x86_64, and any other shipped ABI). Offsets/encodings may differ per ABI.
+3. Build-time patches assert-then-write and count the sites per ABI; a zero or
+   unexpected count fails the patch, never silently skips. If an ABI ships the
+   `.so` but has no matching target, fail loudly.
 4. Runtime variants add the extension loader (load `morphe-extension-dev`)
-   and keep the build-time patch as the shipped default bytes.
-5. Read back the output APK, byte-diff the `.so`, and label static,
-   packaging and runtime results separately.
+   and keep the build-time patch as the shipped default bytes. Runtime copy/load
+   must select the device ABI's patched copy.
+5. Read back the output APK, byte-diff the `.so` for every patched ABI, and
+   label static, packaging and runtime results separately.
 
 ## Native JNI guard / anti-tamper bypass (when present)
 

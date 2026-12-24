@@ -136,7 +136,7 @@ skills unless the target APK shows the matching signal:
 | Signal | Runtime | Next step |
 |---|---|---|
 | `libapp.so`, `libflutter.so`, `flutter_assets` | Flutter / Dart AOT | Load `flutter-blutter-re` |
-| `assets/index.android.bundle`, `libhermes.so` | React Native / Hermes | `.ai/steering/07-multi-runtime-patching.md` |
+| `assets/index.android.bundle`, `libhermes.so` (+ OkHttp/MMKV/ReactAndroid strings) | React Native / Hermes | `.ai/steering/07-multi-runtime-patching.md` |
 | `libunity.so`, `libil2cpp.so`, `assets/bin/Data`, `libmono.so` | Unity | `.ai/steering/07-multi-runtime-patching.md` |
 | `capacitor.config.json`, `assets/public/`, `com.getcapacitor.*` | Capacitor / Ionic | JS bundle, then native plugin entry points |
 | `lib*.so` with `#version 300 es` | Native / GLSL | `.ai/steering/07-multi-runtime-patching.md` |
@@ -145,7 +145,23 @@ skills unless the target APK shows the matching signal:
 Native offsets must be byte-asserted and pinned to the app version and
 snapshot/build hash.
 
-### Play Integrity / Firebase App Check gate (mandatory)
+### Form-factor & variant detection
+
+Record form factor and variant before choosing targets:
+
+```bash
+rg -n 'LEANBACK_LAUNCHER|android\.software\.leanback|android\.hardware\.type\.television' workspace/<app>/apktool/AndroidManifest.xml
+rg -n 'android\.permission\.BIND_INPUT_METHOD|InputMethodService' workspace/<app>/apktool/AndroidManifest.xml
+unzip -l "<apk>" | rg -i 'index\.android\.bundle|libhermes\.so|libreactnativejni\.so'
+aapt dump badging "<apk>" | rg "^package:"
+```
+
+- **Android TV**: `LEANBACK_LAUNCHER` category, leanback/TV feature. Note TV-specific UI/launcher behavior.
+- **InputMethodService (IME)**: `BIND_INPUT_METHOD` permission / `InputMethodService` service. Patch targets and UX differ from normal apps.
+- **React Native**: `index.android.bundle` plus OkHttp/MMKV/ReactAndroid/`libhermes.so` signals. JS bundle may hold feature gates.
+- **Free-vs-pro variant package mismatch**: compare manifest package with Play listing ID and known variant suffixes (`.lite`, `.free`, `.pro`, `.paid`, `.tv`). Record both IDs; patch compatibility must use the APK manifest package.
+
+### Play Integrity / Firebase App Check / PairIP gate (mandatory)
 
 Classify the integrity mechanism before any patch work. Three different
 checks are routinely conflated; only the first two are client-patchable:
@@ -154,9 +170,17 @@ checks are routinely conflated; only the first two are client-patchable:
 |---|---|---|
 | Local cert/signature compare | Hash/`MessageDigest` result compared on-device | Client-side: patchable on re-signed builds |
 | Client Play Integrity / App Check gate | `IntegrityManager`, `attest`, Firebase `AppCheckProvider` token requested, failure handled locally | Client gate stubbable (MicroG support pattern, `morphe-patch-builder/references/universal-patches.md` §5) — local path only |
+| Google PairIP license/VM gate | `com.pairip.*`, `LicenseClient`/`LicenseActivity`, VM/bootstrap checks, `libpairip` natives | Local/VM gate may be patchable with evidence; server-bound verdict is not |
+| Re-sign auth/header gate | Digital Asset Links OAuth fails after re-sign (Custom Tab fallback), or backend compares `X-Android-Cert` cert hash header | Mixed: spoof `X-Android-Cert` / local check when safe; DAL/OAuth mismatch may be server/account-bound |
 | Server verdict | Backend endpoint demands `PLAY_RECOGNIZED` / valid App Check token bound to the original signing cert (e.g. auth verify endpoints) | Re-signed build **will fail login/API**. Requires Morphe **Root Mount** (bind-mount patched APK over stock install; original package/cert/data dir preserved) + root hidden enough for `MEETS_DEVICE_INTEGRITY` + root-signal spoofing. Do not promise a client fix. |
 
 Cheap detection (evidence, not guesses):
+
+```bash
+strings "<apk>" | rg -i 'pairip|licenseclient|integrity|appcheck|attest|x-android-cert|assetlinks|digitalassetlinks|leanback|inputmethodservice|index\.android\.bundle|mmkv|okhttp'
+rg -n "com\.pairip|LicenseClient|LicenseActivity|X-Android-Cert|DigitalAssetLinks|LEANBACK_LAUNCHER|InputMethodService|React|OkHttp|MMKV" workspace/<app>/jadx/sources -g '*.java' -g '*.kt' -g '*.xml'
+unzip -l "<apk>" | rg -i 'libpairip|index\.android\.bundle|google-services\.json'
+```
 
 ```bash
 strings "<apk>" | rg -i 'appcheck|integrity|attest|play.?integrity|firebase.*app.?check|google-services'
@@ -169,6 +193,20 @@ Record in the target report: mechanism class, evidence strings/files,
 on a re-signed build (login error text, `403` host) when observed.
 Firebase cert spoofing (original SHA-1 in `X-Android-Cert`) is a separate
 client-side fix from App Check verdicts — record both independently.
+
+Google PairIP detection (alongside Play Integrity / Firebase App Check):
+
+```bash
+rg -n 'com\.pairip|LicenseClient|LicenseActivity' workspace/<app>/jadx/sources workspace/<app>/apktool -g '*.java' -g '*.smali' -g '*.xml'
+strings "<apk>" | rg -i 'pairip|license.?check|LicenseClient'
+unzip -l "<apk>" | rg -i 'libpairip|pairip|classes[0-9]*\.dex'
+```
+
+PairIP signals: `com.pairip.*` package/classes (e.g. `LicenseClient`,
+`LicenseActivity`), VM/license-check flows, `libpairip` natives, and pairip
+dex/artifact markers. Classify as local license/VM gate vs server-verified
+verdict; treat server-verified verdicts as non-client-patchable (same Root
+Mount caution as integrity server verdicts).
 
 Firebase App Check detection (generic signals): `google-services.json`
 in the APK, `FirebaseAppCheck` / `AppCheckProviderFactory` /
@@ -187,6 +225,29 @@ all tried and failed. Client-side token hooks do
 not help — the server validates the cert digest inside the attestation.
 Nothing in `patches-list.json` compatibility encodes a root requirement;
 the recon verdict is the only place it is recorded.
+
+### Re-sign auth & header checks
+
+Re-signing breaks some auth flows even when the app itself has no explicit
+anti-tamper crash. Flag these before patch work:
+
+- **`X-Android-Cert` HTTP header signature pinning** - app/server sends or
+  expects the signing cert hash (often original SHA-1) in `X-Android-Cert`;
+  after re-sign the hash changes and backend/API auth fails. Evidence:
+  `strings`/smali for `X-Android-Cert`, cert digest extraction, OkHttp
+  interceptors.
+- **Digital Asset Links / OAuth Custom Tab fallback** - Google/IdP sign-in
+  relies on verified app links (`/.well-known/assetlinks.json`, DAL
+  declarations). Re-signing breaks verification, so OAuth may fall back to a
+  Custom Tab/browser flow or fail completely. Evidence: manifest
+  `autoVerify`/intent filters for OAuth redirect hosts, `assetlinks.json`
+  references, Custom Tabs/AuthTab handlers, account-manager/browser fallback
+  code. Record as a re-sign risk; do not claim fixable without evidence.
+
+```bash
+strings "<apk>" | rg -i 'X-Android-Cert|assetlinks|digital.?asset.?links|CustomTabsIntent|AuthTabIntent'
+rg -n -i 'X-Android-Cert|assetlinks|CustomTab|AuthTab|ACTION_VIEW' workspace/<app>/decompiled -g '*.java' -g '*.kt'
+```
 
 ### Split APK bundles (APKM / APKS / XAPK)
 
@@ -432,7 +493,9 @@ Before declaring a target, prove it in smali:
 - [ ] Stable strings, method calls and field types listed.
 - [ ] Instruction indexes and exact smali snippets captured.
 - [ ] Candidate `definingClass` / `returnType` / `parameters` / filters proposed.
-- [ ] Play Integrity / Firebase App Check mechanism classified (local | client gate | server verdict) with evidence; `Root Mount required` recorded.
+- [ ] Play Integrity / Firebase App Check / PairIP mechanism classified (local | client gate | server verdict; include `com.pairip.*` license/VM checks) with evidence; `Root Mount required` recorded.
+- [ ] Re-sign auth/header checks recorded (`X-Android-Cert` signature pinning, Digital Asset Links / OAuth Custom Tab fallback risk) or "none found".
+- [ ] Form factor / variant recorded (Android TV LEANBACK_LAUNCHER, IME InputMethodService, React Native `index.android.bundle` + OkHttp/MMKV, free-vs-pro package mismatch) when present.
 - [ ] Native `.so` targets listed per ABI (SHA-256, embedded-string offsets, `loadLibrary` site) or "none found".
 - [ ] Evidence saved outside `workspace/` if it must survive cleanup.
 
@@ -446,8 +509,10 @@ Package: <package name>
 Play Store ID: <package id or "same as APK">
 Version: <versionName> (<versionCode>)
 APK type: APK | APKM | XAPK
+Form factor / variant: <phone | Android TV LEANBACK_LAUNCHER | IME InputMethodService | React Native | free-vs-pro package mismatch>
 Feasibility: client-side | server-side | mixed | unknown
 Integrity: local-cert | client-gate | server-verdict (evidence) · Root Mount required: yes | no | unknown
+Re-sign auth/header: <X-Android-Cert header pinning | Digital Asset Links OAuth Custom Tab fallback | none found>
 Native targets: <libfoo.so arm64 SHA-256 … + string offsets + loadLibrary site> | none found
 Target Java: <class>#<method>
 Target smali: L<class>;-><method>(<params>)<return>

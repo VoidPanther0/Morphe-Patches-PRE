@@ -35,14 +35,15 @@ Do not load Flutter or fingerprint-update skills for a plain Java/Kotlin target.
 ## Feasibility gate
 
 Classify the feature before writing target notes. Stop at the first class that
-fits and record the verdict. Use recon's entitlement/native-guard notes; do not
+fits and record the verdict. Use recon's entitlement/native-guard/form-factor notes; do not
 repeat expensive work blindly.
 
 | Class | What you see | Feasible? | Target |
 |---|---|---|---|
 | Local flag | boolean, prefs/DataStore key, purely local `isPremium` | yes | getter or single writer |
-| Local signature / license | signature compare, local receipt/RSA verify | usually | verify method or consuming gate |
+| Local signature / license | signature compare, local receipt/RSA verify, PairIP `com.pairip.*` license/VM check | usually | verify method or consuming gate |
 | Server entitlement | `isPro` from an API, cached model rewritten on launch | no or cosmetic | do not fake the response |
+| Re-sign auth/header gate | OAuth/Digital Asset Links fails after re-sign, or backend checks `X-Android-Cert` | mixed | spoof header/cert path only when local; note server-bound auth limits |
 | Server content | content fetched per request (AI, cloud, streaming) | no | report blocker |
 | Obfuscated/native guard logic | `lib*.so`, Flutter AOT, Unity IL2CPP, JS bundle, JNI guards | maybe, high cost | separate native pass / guard bypass plan |
 
@@ -78,6 +79,7 @@ Target notes must start with:
 - Offline check: <result>
 - Native/JNI guard: <none | loadLibrary/JNI_OnLoad/signature/package check evidence>
 - Clone strategy: original-package | side-by-side clone | blocked (reason)
+- Form factor / variant: <phone | Android TV LEANBACK_LAUNCHER | IME InputMethodService | React Native index.android.bundle+OkHttp/MMKV | free-vs-pro package mismatch | n/a>
 - Provenance/blocklist: <upstream URL/path note or "none"; non-patchable reason or "none">
 - Confidence: high | medium | low
 - Next step: patch-writer | stop and report | native analysis
@@ -104,6 +106,14 @@ Trigger: `Update-app: <app-name> <new-apk-path>`.
 7. Write the old-vs-new evidence into `targets.md` and hand off for
    `./gradlew test` and `./gradlew buildAndroid`.
 
+## Form-factor / variant detection (before choosing hook)
+
+- **Android TV**: `LEANBACK_LAUNCHER`, `android.software.leanback`, TV activities/fragments; prefer TV-safe UI hooks.
+- **InputMethodService (IME)**: `InputMethodService` subclasses; exclude password/URI/email/number/no-suggestion fields (`TYPE_TEXT_VARIATION_PASSWORD`, `TYPE_TEXT_VARIATION_URI`, `TYPE_TEXT_VARIATION_EMAIL_ADDRESS`, `TYPE_CLASS_NUMBER`, `InputType`/`EditorInfo` flags).
+- **React Native**: `index.android.bundle`, `com.facebook.react`, OkHttp/MMKV bridges; hook JS bridge/network/storage boundaries, not obfuscated bundle internals.
+- **Free-vs-Pro variant mismatch**: compare package IDs/version codes/signatures/resources; confirm target is in the actual variant APK.
+- **PairIP / re-sign checks**: look for `com.pairip.*`, license/VM checks, `X-Android-Cert` header builders, Digital Asset Links / Custom Tab OAuth fallback paths.
+
 ## Hunt workflow
 
 1. Start from behavior strings, not obfuscated names.
@@ -116,7 +126,7 @@ Trigger: `Update-app: <app-name> <new-apk-path>`.
 2. Identify the SDK or subsystem.
 
    ```bash
-   rg -l -i 'admob|applovin|unityads|ironsource|vungle|adcolony|chartboost|facebook ads' \
+   rg -l -i 'admob|applovin|unityads|ironsource|vungle|adcolony|chartboost|facebook ads|pairip|x-android-cert|assetlinks|leanback|inputmethodservice|react' \
       "analysis/<app>/decompiled" -g '*.java'
    ```
 
@@ -259,6 +269,8 @@ Context budget:
 - Do not copy large proprietary source blocks into notes. Short snippets only.
 - Flag server-enforced features early (CLIENT-SIDE vs SERVER-SIDE gate) and do not hand them off as patchable unlocks.
 - Record native JNI guard / clone-check evidence before recommending side-by-side cloning.
+- Record form-factor/variant signals when they affect target choice (Android TV `LEANBACK_LAUNCHER`, IME `InputMethodService`, React Native `index.android.bundle` + OkHttp/MMKV, free-vs-pro package mismatch).
+- Flag re-sign auth/header risks (`X-Android-Cert` signature pinning, Digital Asset Links / OAuth Custom Tab fallback) and PairIP `com.pairip.*` license/VM checks when present.
 - Keep provenance clean-room: record upstream URLs/paths and behavior learned; never copy proprietary code or real third-party app package names into shared docs/examples.
 
 ## Steering

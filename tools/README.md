@@ -50,6 +50,8 @@ python tools/pipeline.py loop --package <package> --install --ab
 |---|---|
 | `pipeline.py doctor [--fix]` | Environment check with a fix per failure; `--fix` fetches the pinned desktop CLI |
 | `pipeline.py loop --package P [--install] [--ab]` | Build -> static gate -> apply -> install -> A/B |
+| `pipeline.py dexcheck --apk A --app K` | Fast DEX descriptor/string pre-check (APK/APKM/XAPK), no Gradle/jadx |
+| `dexcheck.py --apk A --app K` | Same check directly; accepts `--spec` or `--class/--method/--return/--params` |
 | `intake.py --package P` | Pull all splits, apktool the base, stage natives, find AOT magic, ad-SDK census |
 | `intake.py --package P --census-only` | Census without a device |
 | `fingerprints.py --list` | List apps and fingerprint counts |
@@ -110,6 +112,7 @@ newer than 21 can break the release build.
 tools/
   common.py          shared paths, platform resolvers, adb, gradle, SDK, smali, zip
   dexdesc.py         dex descriptor tokeniser          <- tested
+  dexcheck.py        fast DEX descriptor/string pre-check (APK/APKM/XAPK), no Gradle/jadx
   miniyaml.py        tiny YAML subset                  <- tested
   test_platform.py   per-platform resolver branches    <- tested
   fingerprints.py    fingerprint harness
