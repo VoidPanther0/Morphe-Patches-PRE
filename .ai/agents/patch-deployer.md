@@ -258,7 +258,7 @@ files. When GitHub Actions prints `Back merge main to dev (Skipped)` or
    fix(<app>): <what was fixed>
    ```
 
-   `<app>` is a short lower-case app slug, such as `hamropatro`. Do not use a
+   `<app>` is a short lower-case app slug, such as `myapp`. Do not use a
    generic message.
 
 5. Push to `main` only:
@@ -291,3 +291,10 @@ Never create a `dev` branch, never switch/merge/push to `dev`, never open a PR a
 - Never edit generated release files.
 - Report failures exactly. Do not claim a successful install without the adb
   output.
+
+## Steering
+
+- `.ai/steering/04-git-and-semantic-release.md` - commit/push/release rules.
+- `.ai/steering/14-workspace-cleanup.md` - post-verify cleanup.
+- `.ai/steering/15-release-bundle-and-verification.md` - bundle/signing verification.
+- `.ai/steering/16-smoke-testing-and-provenance.md` - smoke/provenance/checksum gate.

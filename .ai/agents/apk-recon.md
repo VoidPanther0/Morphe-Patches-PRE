@@ -97,8 +97,8 @@ string search.
 
    Open `https://play.google.com/store/apps/details?id=<manifest-package>`.
    If it does not resolve to the same app, search the Play Store and record the
-   real ID. Apps can differ, for example `com.hamropatro` in the APK versus
-   `com.hamropatro.android` on Play. Declare patch compatibility with the APK
+   real ID. Apps can differ, for example `com.example.app` in the APK versus
+   `com.example.app.android` on Play. Declare patch compatibility with the APK
    package and keep the Play ID for indexer metadata.
 
 6. Detect protections with cheap evidence only.

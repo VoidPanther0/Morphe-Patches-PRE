@@ -394,7 +394,7 @@ These come from `README.md` and `.releaserc`:
 - [ ] `./gradlew buildAndroid` passes.
 - [ ] `./gradlew test` passes, or a skipped smoke test is explained.
 - [ ] `./gradlew check` passes.
-- [ ] Pre-release smoke-test gate satisfied (`./gradlew test`) and provenance/checksum notes recorded when applicable.
+- [ ] Pre-release smoke-test gate satisfied (`./gradlew test`) and provenance/checksum notes recorded when applicable. See `.ai/steering/16-smoke-testing-and-provenance.md`.
 - [ ] No generated file, APK, secret or ignored directory was committed.
 - [ ] Commit message is semantic and the change is on `main` when committing.
 - [ ] No `dev` branch was created or used.

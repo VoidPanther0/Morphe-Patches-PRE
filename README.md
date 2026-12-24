@@ -142,7 +142,7 @@ workspace:
 | Path | Contents |
 |---|---|
 | `.ai/agents/` | Canonical agent definitions: `MorphePatcher`, `apk-recon`, `apk-decompiler`, `target-hunter`, `patch-writer`, `patch-deployer` |
-| `.ai/steering/` | Engineering guides for Gradle, smali, bypass patterns, Git, Morphe ecosystem tools, multi-runtime patching and advanced patch patterns |
+| `.ai/steering/` | Engineering guides (01-16): Gradle/setup, smali/fingerprints, bypass patterns, Git/releases, app indexing, Morphe ecosystem tools, multi-runtime/native patching, advanced patterns, recipes, smoke testing/provenance, declutter, regional/split apps, batch/update workflows, workspace cleanup, release bundle/verification |
 | `.opencode/agents/` | OpenCode adapters for the same agents |
 | `.opencode/skills/` | Skills and their `references/` files |
 | `tools/` | Stdlib-only Python helpers for intake, fingerprints, patching, device A/B and verification |
