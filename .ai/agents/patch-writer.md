@@ -95,22 +95,26 @@ index. For shared Morphe utilities see `.ai/steering/06-morphe-ecosystem-tools.m
    - use temporary registers `t0`, `t1`, ... in `addInstructions`
    - use `ExternalLabel` for jumps to existing code
    - move complex logic into the extension
-7. Self-check metadata before handoff:
+7. Add an automated Gradle smoke test for every new or changed patch:
+   - `patches/src/test/kotlin/<App>SmokeTest.kt` (or app-scoped test name used by project).
+   - Assert fingerprint/metadata behavior and patch effects deterministically.
+   - Use `assumeTrue` for missing APK fixtures; never commit APKs; no network/device.
+8. Self-check metadata before handoff:
    - `name` is unique and non-empty.
    - `description` is non-empty and ends with a period.
    - `compatiblePackages` will be non-empty with the exact package and version.
    - No duplicate patch names and no malformed version strings.
-8. Build, test and self-heal before handoff:
+9. Build, test and self-heal before handoff:
    - Run `./gradlew buildAndroid`.
    - On failure, read the compiler error, fix the source and rerun. Limit: 3
      attempts. Never disable AnimalSniffer or weaken a fingerprint to pass.
-   - Run `./gradlew test`.
+   - Run `./gradlew test` (mandatory smoke-test gate).
    - After the build and tests pass, run `./gradlew generatePatchesList` and
      validate the metadata.
    - If it still fails after 3 attempts, stop and report the exact error and
      file. Do not hand off a broken build.
-9. Do not run the full deploy. Hand off to `patch-deployer` for CLI dry-run,
-   device testing and the git gate.
+10. Do not run the full deploy. Hand off to `patch-deployer` for CLI dry-run,
+    device testing and the git gate.
 
 ## Smoke tests
 
@@ -193,6 +197,8 @@ val hideAdsPatch = patch(
 - Always set `minSdk` on each `AppTarget` from the recon manifest values. Never
   ship `minSdk = null` or omitted.
 - Verify the manifest package and the Google Play listing ID separately.
+- Every new/changed patch needs an automated Gradle smoke test under
+  `patches/src/test/` (`./gradlew test` gate).
 - Never edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`,
   `gradle.properties` version, or the generated README block.
 - Never add a dependency for a few lines.
@@ -200,3 +206,4 @@ val hideAdsPatch = patch(
 - Never weaken a fingerprint by adding obfuscated names.
 - Never leave a TODO or a stub. A named hole is a `FILL` comment with one line.
 - Keep the diff small and the code compiling.
+- Record clean-room provenance for borrowed ideas (URL/path/license note) and do not copy proprietary code or real third-party app package names into shared examples.

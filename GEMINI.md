@@ -58,3 +58,5 @@ target APK or task matches the trigger:
 
 Read the referenced agent file before acting. It contains the workflow,
 outputs and handoff contract.
+
+- Git: `main` only. Never create/switch/merge/push a `dev` branch. When asked to deploy/commit/push: run gates, commit on `main`, push `origin main` directly.

@@ -25,6 +25,19 @@ python tools/patch.py --package <package>
 python tools/device.py ab --plan <key> --stock apks/<key> --patched apks/<key>-patched
 ```
 
+## Pre-release / hygiene gates
+
+- Run `./gradlew buildAndroid`, `./gradlew test`, `./gradlew check` before
+  release/deploy commits. `./gradlew test` is the smoke-test gate (APK fixtures
+  may be skipped only with explicit `assumeTrue` reason).
+- Keep `PROJECT_CONTEXT.md` (when used in a patch bundle repo) generic: scope,
+  clean-room/provenance rules, no secrets/private keys/app-specific private data.
+- Provenance: record upstream repo/path/URL + license note for borrowed ideas;
+  reimplement clean-room. No copied proprietary code or real third-party app
+  package names in shared docs/examples.
+- Checksum hygiene: record SHA-256 for APK fixtures/splits/bundles; never fake
+  hashes/tests/signatures. Verify pinned tool checksums when available.
+
 One command for build, gate, apply, install and A/B:
 
 ```bash

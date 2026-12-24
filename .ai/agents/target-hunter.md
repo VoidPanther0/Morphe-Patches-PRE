@@ -35,7 +35,8 @@ Do not load Flutter or fingerprint-update skills for a plain Java/Kotlin target.
 ## Feasibility gate
 
 Classify the feature before writing target notes. Stop at the first class that
-fits and record the verdict.
+fits and record the verdict. Use recon's entitlement/native-guard notes; do not
+repeat expensive work blindly.
 
 | Class | What you see | Feasible? | Target |
 |---|---|---|---|
@@ -43,7 +44,7 @@ fits and record the verdict.
 | Local signature / license | signature compare, local receipt/RSA verify | usually | verify method or consuming gate |
 | Server entitlement | `isPro` from an API, cached model rewritten on launch | no or cosmetic | do not fake the response |
 | Server content | content fetched per request (AI, cloud, streaming) | no | report blocker |
-| Obfuscated native logic | `lib*.so`, Flutter AOT, Unity IL2CPP, JS bundle | maybe, high cost | separate native pass |
+| Obfuscated/native guard logic | `lib*.so`, Flutter AOT, Unity IL2CPP, JS bundle, JNI guards | maybe, high cost | separate native pass / guard bypass plan |
 
 Procedure:
 
@@ -56,18 +57,28 @@ Procedure:
    the server rewrites is server-owned.
 5. Use an airplane-mode check when possible. If the feature still fails after a
    local change, it is server-enforced.
-6. Record `CLIENT-SIDE`, `SERVER-SIDE`, `NATIVE-ONLY` or `INCONCLUSIVE`. Never
-   guess.
+6. Check native/JNI guard impact before choosing original-package vs side-by-side clone:
+   - Java side: `System.loadLibrary(...)`, `PackageManager` signature queries,
+     package-name comparisons, attestation/tamper branches.
+   - Native side (when symbols/strings available): `JNI_OnLoad`, `RegisterNatives`,
+     signature/package/hash strings, anti-tamper/kill loops.
+   - If guards bind package/signature, prefer original-package patching or an
+     explicit guard-bypass plan; do not recommend clone by default.
+7. Record `CLIENT-SIDE`, `SERVER-SIDE`, `NATIVE-ONLY`, `GUARD-BLOCKED` or
+   `INCONCLUSIVE`. Never guess.
 
 Target notes must start with:
 
 ```markdown
 ## Feasibility verdict
-- Verdict: CLIENT-SIDE | SERVER-SIDE | NATIVE-ONLY | INCONCLUSIVE
-- Class: local flag | local license check | server entitlement | server content | native logic
+- Verdict: CLIENT-SIDE | SERVER-SIDE | NATIVE-ONLY | GUARD-BLOCKED | INCONCLUSIVE
+- Class: local flag | local license check | server entitlement | server content | native logic | native guard
 - Deciding method: <descriptor>
 - Evidence: <branch reads X; no network call; payload present at Y>
 - Offline check: <result>
+- Native/JNI guard: <none | loadLibrary/JNI_OnLoad/signature/package check evidence>
+- Clone strategy: original-package | side-by-side clone | blocked (reason)
+- Provenance/blocklist: <upstream URL/path note or "none"; non-patchable reason or "none">
 - Confidence: high | medium | low
 - Next step: patch-writer | stop and report | native analysis
 ```
@@ -246,3 +257,6 @@ Context budget:
 - If two methods match equally, document both and say which is safer.
 - Never paste the whole smali tree into context. Use indexes, file lists and short snippets.
 - Do not copy large proprietary source blocks into notes. Short snippets only.
+- Flag server-enforced features early (CLIENT-SIDE vs SERVER-SIDE gate) and do not hand them off as patchable unlocks.
+- Record native JNI guard / clone-check evidence before recommending side-by-side cloning.
+- Keep provenance clean-room: record upstream URLs/paths and behavior learned; never copy proprietary code or real third-party app package names into shared docs/examples.

@@ -12,8 +12,11 @@ channel. Releases are automated from semantic commits.
 Rules:
 
 - Commit directly on `main`.
-- Never create or switch to a `dev` branch. A solo patch repository releases
-  from `main`; `dev` only adds merge overhead and stale generated files.
+- Never create, switch to, merge from, or push a `dev` branch. A solo patch
+  repository releases from `main`; `dev` only adds merge overhead and stale
+  generated files.
+- When deployment/commit/push is requested, commit on `main` and push directly
+  to `origin main` after the gates pass. Do not open a PR as a substitute.
 - `Back merge main to dev (Skipped)` and `Open a PR to main` in GitHub Actions
   are normal and harmless when you work on `main`.
 - Keep one logical change per commit.
@@ -124,9 +127,11 @@ and let the next release regenerate them. Never hand-merge them.
 ## Release flow
 
 1. Commit on `main` with a semantic message.
-2. CI builds and creates the release for `feat`, `fix`, `perf`, `bump` or
+2. Run pre-release gates (`./gradlew buildAndroid`, `./gradlew test`,
+   `./gradlew check`) and record smoke-test/provenance/checksum notes as needed.
+3. CI builds and creates the release for `feat`, `fix`, `perf`, `bump` or
    `build(Needs bump)`.
-3. `chore:` and `docs:` commits do not create a release.
+4. `chore:` and `docs:` commits do not create a release.
 
 Never:
 
@@ -134,6 +139,7 @@ Never:
 - Edit release scripts to replace what `release.yml` already does.
 - Force-push a semantic-release commit.
 - Rewrite published tags.
+- Create or use a `dev` branch.
 
 ## Signing and secrets
 
@@ -148,7 +154,7 @@ Never:
 
 ## Before push checklist
 
-- [ ] On `main`
+- [ ] On `main` (no `dev` branch created/switched)
 - [ ] `./gradlew buildAndroid` passes
 - [ ] `./gradlew test` passes (or skipped smoke tests are explained)
 - [ ] `./gradlew check` passes

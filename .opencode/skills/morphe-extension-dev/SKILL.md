@@ -35,6 +35,22 @@ and call it from smali using its full descriptor,
 - Keep extension entry points reachable under R8/ProGuard and verify the merged
   classes with `--validate` before shipping.
 
+## Shared-UI multi-app extension module
+
+When one workspace targets multiple apps, keep shared settings/theming/UI code in
+a reusable extension module (generic name: `shared-ui` / `extensions/shared-ui`)
+and keep app-specific hooks in per-app extension packages.
+
+Pattern:
+- `shared-ui`: common settings fragments, preference components, theme/colors,
+  i18n strings, utility bridges (`com.example.extension.shared.ui`).
+- `extensions/<app>`: app-specific hook entrypoints calling shared-ui helpers.
+- Patches depend on extension hooks; avoid duplicating settings UI per app.
+- Keep public hook method names stable for smali `invoke-static` call sites.
+- R8: keep shared-ui entrypoints referenced from patches.
+
+See `references/shared-ui-module.md`.
+
 ## References
 
 - `references/extension-hooks.md` - smali bridge shapes, temp registers, shared
@@ -43,6 +59,8 @@ and call it from smali using its full descriptor,
   `resourceXml` / manifest surgery.
 - `references/r8-and-proguard.md` - keep rules for injected entry points and
   R8/ProGuard failure diagnosis.
+
+- `references/shared-ui-module.md` - reusable multi-app settings/theming module layout.
 
 See `docs/4_apis.md`, `docs/2_2_patch_anatomy.md`,
 `.ai/steering/08-advanced-patch-patterns.md` and

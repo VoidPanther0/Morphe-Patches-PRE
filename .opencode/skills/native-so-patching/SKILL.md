@@ -64,12 +64,32 @@ settings-UI host activates the runtime layer.
 5. Read back the output APK, byte-diff the `.so`, and label static,
    packaging and runtime results separately.
 
+## Native JNI guard / anti-tamper bypass (when present)
+
+If recon/hunt finds native guards (`libguard.so`-style), detect before choosing clone:
+
+- Java: `System.loadLibrary(...)`, signature/package checks, guard init calls.
+- Native: `JNI_OnLoad`, `RegisterNatives`, package/signature/hash compare strings,
+  `ptrace`/frida/root/kill/abort paths.
+- Prefer original-package patching when guard binds identity. Clone can require
+  manifest/provider/authority rewrites and still fail native checks.
+
+Bypass patterns (generic, evidence-driven):
+- NOP/return-true stub for guard Java entrypoint when safe.
+- Build-time byte patch in `.so` for constant compare/branch (assert-then-write).
+- Runtime hook only when build-time is unstable; keep fallback and verify ABI/hash.
+
+Use placeholders only (`com.example.app`, `libguard.so`, `ExampleGuardPatch`).
+See `references/jni-guard-bypass.md`.
+
 ## References
 
 - `references/build-time-patching.md` - `resourceFile` slot overwrite,
   NUL-fill, length-immediate rewrites per instruction set, assertion shape.
 - `references/runtime-private-storage.md` - `loadLibrary` NOP, extraction
   from `sourceDir`/`splitSourceDirs`, cache stamp, read-only load, fallback.
+
+- `references/jni-guard-bypass.md` - JNI_OnLoad/signature/package guard neutralization patterns.
 
 See `.ai/steering/07-multi-runtime-patching.md` for other runtimes and
 `.ai/steering/14-workspace-cleanup.md` for cleanup of staged natives.

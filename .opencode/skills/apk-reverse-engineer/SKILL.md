@@ -14,6 +14,7 @@ at evidence. Load `morphe-patch-builder` to write the patch.
 - APK, XAPK or APKM path and app version.
 - Desired behavior or bug to change.
 - Optional: an existing patch or fingerprint that fails to match.
+- Optional: upstream provenance notes/URLs (clean-room only; no copied code).
 
 ## Workspace rules
 
@@ -224,7 +225,12 @@ Rules:
 - Test on a clean install first, then with preserved data. A signature change
   forces an uninstall unless the patched build keeps the original signature.
 
-### Client-side vs. server-side feasibility gate
+### Client-side vs. server-side entitlement gate
+
+Classify target features during recon before deep target work. Server-enforced
+features (cloud sync, server AI, live streams, account-bound entitlements,
+server-verified attestation) are flagged early and not treated as patchable
+client unlocks.
 
 Before deep-diving a target, classify the feature:
 
@@ -235,6 +241,7 @@ Before deep-diving a target, classify the feature:
 | Server entitlement | premium state comes from an API response and is rechecked | server-side or mixed |
 | Server content | media, articles, prices fetched from a server | server-side |
 | Play Integrity / Firebase App Check server verdict | token bound to original signing cert, verified by backend | Root Mount required; re-signed build fails (see gate above) |
+| Cloud sync / server AI / live stream / account entitlement | feature payload/decision comes from backend per account/request | server-enforced; report blocker, do not fake |
 | Native library logic | hosts/gates embedded in `lib/<abi>/*.so`, loadLibrary site | `native-so-patching`: byte-asserted slots per ABI |
 | Native / obfuscated | logic in `libapp.so`, Hermes, IL2CPP or a stripped `.so` | unknown until byte evidence |
 
@@ -247,6 +254,35 @@ Rules:
 - For mixed cases, patch the local gate but say what remains server-side.
 - Record `Feasibility:` in the target report. Do not spend hours on a
   server-side feature without saying so.
+
+### Native JNI guard & clone-check detection
+
+Detect guards before choosing original-package patching vs side-by-side cloning:
+
+```bash
+rg -n "System\.loadLibrary\(|attachBaseContext|PackageManager|GET_SIGNING_CERTIFICATES|signatures|getPackageName\(" workspace/<app>/jadx/sources -g '*.java' -g '*.kt'
+strings "<apk>" | rg -i "JNI_OnLoad|RegisterNatives|signature|tamper|integrity|clone|package|frida|magisk|root|libguard"
+unzip -l "<apk>" | rg "lib/.+\.so$"
+```
+
+- Java/Kotlin signals: `System.loadLibrary`/`load`, signature/package checks,
+  tamper/kill paths, installer checks, attestation token fetch.
+- Native signals: `libguard.so`-style guard libs, `JNI_OnLoad`, `RegisterNatives`,
+  embedded package/signature/hash strings, anti-debug/frida/root checks.
+- Strategy: prefer original-package patching when guards bind signature/package.
+  Side-by-side clone only when manifest/provider/authority rewrites are safe and
+  no native guard requires original identity; record blocker otherwise.
+
+### Clean-room provenance & blocklist triage
+
+- Record upstream provenance for ideas: repo/path/URL, license/notice, behavior
+  learned, and the clean-room reimplementation decision.
+- Never copy proprietary source, proprietary assets, or real third-party app
+  package names into shared skill docs/examples. Use `com.example.app`,
+  `libguard.so`, `ExamplePatch`.
+- Keep a blocklist/triage note for non-patchable or constrained
+  apps/features (server-enforced, legal/policy, anti-abuse, unstable guard).
+  Include evidence and recheck condition.
 
 ## Workflow
 

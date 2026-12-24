@@ -84,6 +84,9 @@ string search.
    - file type: APK, APKM, XAPK, split APK
    - detected protections: packers, PairIP, Play Integrity, signature checks,
      root/emulator checks, certificate pinning, native guards
+   - entitlement model: client-side vs server-side vs mixed (see gate below)
+   - native JNI/clone guards: evidence and chosen strategy (original-package vs side-by-side clone)
+   - provenance/blocklist triage: upstream source notes and non-patchable constraints
    - available APK download source if known
 
    Verify the Play ID:
@@ -107,7 +110,50 @@ string search.
 
    Say "none found by strings" rather than "no protection".
 
-7. Flag high-security apps automatically.
+7. Classify entitlement and patchability early (client-side vs server-side gate).
+
+   Record `Entitlement model: CLIENT-SIDE | MIXED | SERVER-SIDE | INCONCLUSIVE`.
+
+   | Signal | Class | Action |
+   |---|---|---|
+   | Local boolean/pref/DataStore/feature flag gates UI or feature | Client-side | Target the deciding getter/writer |
+   | Local signature/license/receipt check consumed locally | Client-side/mixed | Patch local check; note server validation if any |
+   | Premium state from API/model refreshed on launch or before use | Server-side/mixed | Do not fake server response; patch only local cache/UI if asked |
+   | Content/media/AI/cloud result fetched per request | Server-side | Report blocker; do not spend patch time on fake unlock |
+   | Play Integrity / App Check verdict bound to original cert on backend | Server-side (Root Mount) | Record PASS-ROOTONLY / Root Mount required; never promise client fix |
+
+   Evidence to capture: deciding value source, refresh path, offline/airplane
+   behavior when safe to test, and whether payload is bundled locally. If
+   server-enforced, flag early in recon and hand off a blocker.
+
+8. Detect native JNI guards and clone-checks before choosing patch strategy.
+
+   Look for Java/Kotlin and native signals:
+
+   ```bash
+   rg -n "System\.loadLibrary\(|System\.load\(|attachBaseContext|PackageManager|GET_SIGNING_CERTIFICATES|GET_SIGNATURES|getPackageName\(" analysis/<app>/decompiled -g '*.java' -g '*.kt'
+   rg -n "Java_.*_.*|JNI_OnLoad|RegisterNatives|signature|package|kill|ptrace|frida" analysis/<app>/decompiled -g '*.c' -g '*.cpp' -g '*.h' -g '*.txt'
+   strings "<apk>" | rg -i "libguard|guard|signature|tamper|integrity|clone|package|frida|magisk|root"
+   unzip -l "<apk>" | rg "lib/.+\.so$"
+   ```
+
+   Record per guard: `System.loadLibrary` site, native library name/ABI/SHA-256,
+   `JNI_OnLoad` / `RegisterNatives` hints, signature/package-name checks, and
+   whether bypass is feasible (stub/hook/native patch) or risky. Decide and
+   record strategy: `original-package patching` vs `side-by-side clone`
+   (requires manifest/provider/authority/package rewrites and may break native
+   guards). Never default to clone when native guards bind package/signature.
+
+9. Clean-room provenance and blocklist triage.
+
+   - Record upstream provenance for any referenced idea: source repo/path/URL,
+     license/notice, and what behavior was reimplemented (no copied proprietary
+     code or app-specific package lists).
+   - Mark non-patchable/blocked features with evidence and recheck condition.
+   - Keep notes generic in shared skill/workspace docs; use `com.example.app` /
+     `libguard.so` / `ExamplePatch` placeholders in examples.
+
+10. Flag high-security apps automatically.
 
    Mark `High-security: yes` for finance, wallet, banking, government, and
    ride-share apps. Record evidence for each check, not guesses:
@@ -185,6 +231,20 @@ string search.
 ## Native targets
 <per-ABI .so list with SHA-256 and notable embedded strings, or "none found">
 
+## Entitlement gate
+- Model: CLIENT-SIDE | MIXED | SERVER-SIDE | INCONCLUSIVE
+- Evidence: <local flag / API refresh / bundled payload / offline result>
+- Non-patchable/server-enforced features: <list or "none found">
+
+## Native JNI / clone guards
+- System.loadLibrary / JNI_OnLoad / RegisterNatives: <evidence>
+- Signature/package-name/tamper checks: <evidence>
+- Strategy: original-package patching | side-by-side clone | blocked (why)
+
+## Provenance / blocklist triage
+- Upstream references (URLs/paths, license notes): <list or "none">
+- Blocklist/non-patchable constraints: <reason + recheck condition>
+
 ## Components and permissions
 <short list>
 
@@ -205,6 +265,9 @@ Hand off to `apk-decompiler`.
 - Do not claim a protection exists without a string, file or manifest signal.
 - Do not assume the Play Store ID equals the manifest package. Verify it and
   record both when they differ.
+- Flag server-enforced entitlements early; do not pass them as patchable.
+- Record native JNI guard/clone-check evidence before recommending side-by-side clone.
+- Keep provenance clean-room: URLs/behavior notes only, no copied proprietary code or real third-party app package names in shared docs/examples.
 - Never hand off a `recon.md` missing packageName, versionName, minSdkVersion or
   targetSdkVersion.
 - Warn before patching finance, banking, wallet, government or ride-share apps.

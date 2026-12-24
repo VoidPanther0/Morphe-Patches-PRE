@@ -333,11 +333,13 @@ verification is detailed in
 
 These come from `README.md` and `.releaserc`:
 
-- **All work happens on the `main` branch.** Never create or switch to a `dev`
-  branch. A solo patch repository releases from `main`; a `dev` branch only adds
-  merge overhead and stale generated files. In GitHub Actions, messages such as
-  `Back merge main to dev (Skipped)` and `Open a PR to main` are normal and
-  harmless when you already work on `main`.
+- **All work happens on the `main` branch.** Never create, switch to, merge
+  from, or push a `dev` branch. A solo patch repository releases from `main`;
+  a `dev` branch only adds merge overhead and stale generated files. In GitHub
+  Actions, messages such as `Back merge main to dev (Skipped)` and `Open a PR to
+  main` are normal and harmless when you already work on `main`.
+- When deployment/commit/push is requested, run the gates, commit on `main`,
+  and push directly to `origin main`. Never substitute a `dev` branch or PR.
 - Always use semantic commit messages:
   - `feat: ...` - added a new feature.
   - `fix: ...` - some problem now fixed.
@@ -349,8 +351,9 @@ These come from `README.md` and `.releaserc`:
 - `feat:` and `fix:` create a new release automatically; `chore:` does not.
 - `perf:` creates a patch release. `bump:` creates a patch release.
   `build(Needs bump):` creates a patch release.
-- `feat` and `fix` on `main` create releases automatically.
 - Pre-releases do not exist. `main` is the only branch.
+- Before push: `./gradlew buildAndroid`, `./gradlew test`, `./gradlew check`
+  must pass (or an APK-fixture skip is explicitly recorded).
 - **Never create or upload a release by hand.** `release.yml` and `.releaserc`
   handle versioning, changelog, bundle metadata and assets.
 - **Never force-push semantic-release commits.** If a release breaks, make a
@@ -391,8 +394,10 @@ These come from `README.md` and `.releaserc`:
 - [ ] `./gradlew buildAndroid` passes.
 - [ ] `./gradlew test` passes, or a skipped smoke test is explained.
 - [ ] `./gradlew check` passes.
+- [ ] Pre-release smoke-test gate satisfied (`./gradlew test`) and provenance/checksum notes recorded when applicable.
 - [ ] No generated file, APK, secret or ignored directory was committed.
 - [ ] Commit message is semantic and the change is on `main` when committing.
+- [ ] No `dev` branch was created or used.
 
 ## References
 

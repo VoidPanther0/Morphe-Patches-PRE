@@ -267,7 +267,9 @@ files. When GitHub Actions prints `Back merge main to dev (Skipped)` or
    git push origin main
    ```
 
-Never create a branch, merge request or release by hand.
+Before commit/push (only when asked): run `./gradlew buildAndroid`, `./gradlew test`, `./gradlew check`; record explicit APK-fixture skips and provenance/checksum notes.
+
+Never create a `dev` branch, never switch/merge/push to `dev`, never open a PR as a substitute, and never create a release by hand.
 
 ## Failure triage
 

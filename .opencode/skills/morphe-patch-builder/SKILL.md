@@ -193,6 +193,10 @@ Use the `apk-reverse-engineer` skill first. You need the app package, exact
 version, target smali descriptor, matched instructions and candidate
 fingerprint evidence.
 
+Before writing code, confirm Morphe 2.9.0 API/structure in:
+`docs/2_2_patch_anatomy.md`, `docs/2_2_1_fingerprinting.md`, `docs/4_apis.md`,
+`docs/5_patcher_changes.md`. Never invent APIs.
+
 ### 2. Declare compatibility
 
 In `shared/Constants.kt`:
@@ -529,3 +533,14 @@ These are the 2.9.0 behaviors that change how patch code is written. Re-check
 - [ ] The MPP was applied to the target app.
 - [ ] No generated file was edited.
 - [ ] Commit messages are semantic (`feat:`, `fix:`, `chore:`).
+
+
+## References
+
+- `references/universal-patches.md` - Example universal patch patterns and when to avoid them.
+- `references/media-player-patches.md` - Common interaction hooks for media and player-style apps.
+- `references/smoke-testing.md` - Required Gradle smoke-test template/gate for every new or changed patch.
+- `references/telemetry-and-cloning.md` - Generic telemetry kill-switch, WebView ad/cookie blocking, side-by-side clone, and version-code bump patterns.
+- `.ai/steering/06-morphe-ecosystem-tools.md` - Official MorpheApp tools and upstream utility imports.
+- `.ai/steering/08-advanced-patch-patterns.md` - Options, manifest/resource hooks, complex control flow.
+- `.ai/steering/16-smoke-testing-and-provenance.md` - Pre-release smoke gate, PROJECT_CONTEXT/provenance, checksum hygiene, blocklist triage.
