@@ -4,6 +4,10 @@ Two core skills and four specialized skills for Android APK reverse
 engineering and Morphe patch development, plus the agent definitions and
 steering notes that use them.
 
+Built for the [Morphe](https://morphe.software) ecosystem and the community
+bundle catalog at [morphe-patches.software](https://morphe-patches.software)
+(900+ bundles indexed).
+
 ## Install into a project
 
 Run inside the project that should receive the workspace:
@@ -148,7 +152,7 @@ workspace:
 | Path | Contents |
 |---|---|
 | `.ai/agents/` | Canonical agent definitions: `MorphePatcher`, `apk-recon`, `apk-decompiler`, `target-hunter`, `patch-writer`, `patch-deployer` |
-| `.ai/steering/` | Engineering guides (01-16): Gradle/setup, smali/fingerprints, bypass patterns, Git/releases, app indexing, Morphe ecosystem tools, multi-runtime/native patching, advanced patterns, recipes, smoke testing/provenance, declutter, regional/split apps, batch/update workflows, workspace cleanup, release bundle/verification |
+| `.ai/steering/` | Engineering guides (01-18): Gradle/setup, smali/fingerprints, bypass patterns, Git/releases, app indexing, Morphe ecosystem tools, multi-runtime/native patching, advanced patterns, recipes, smoke testing/provenance, declutter, regional/split apps, batch/update workflows, workspace cleanup, release bundle/verification, community bundle index, common patch catalog |
 | `.opencode/agents/` | OpenCode adapters for the same agents |
 | `.opencode/skills/` | Skills and their `references/` files |
 | `tools/` | Stdlib-only Python helpers for intake, fingerprints, patching, device A/B and verification |
@@ -161,11 +165,18 @@ The skills pipeline:
 recon -> decompile -> hunt targets -> write patch -> build + deploy
 ```
 
+## Community ecosystem
+
+- Browse community bundles: [morphe-patches.software](https://morphe-patches.software/#bundles:updated)
+- Add a bundle to Morphe Manager: `https://morphe.software/add-source?github=<owner>/<repo>`
+- Official Morphe projects: [MorpheApp](https://github.com/MorpheApp)
+- Official patch template: [MorpheApp/morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template)
+
 ## Credits & Attribution
 
 This workspace builds on MorpheApp projects and community Morphe patch
-repositories. See [CREDITS.md](CREDITS.md) for the full attribution, ported-code
-notes and the educational/research disclaimer.
+repositories indexed across the Morphe ecosystem. See [CREDITS.md](CREDITS.md)
+for full attribution, ported-code notes and the educational/research disclaimer.
 
 It distributes only AI agent instructions, documentation and local helper
 scripts: no APKs, no copyrighted binaries and no circumvention keys. It is

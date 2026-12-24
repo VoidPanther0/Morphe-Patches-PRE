@@ -174,7 +174,10 @@ options, SDK hooks and manifest surgery load `morphe-extension-dev` and read
 `.ai/steering/08-advanced-patch-patterns.md`. For plain native `.so` targets
 load `native-so-patching`. Release bundle files (`patches-bundle.json`/`.af`),
 `PATCH_VERIFICATION.md` and add-source metadata are covered in
-`.ai/steering/15-release-bundle-and-verification.md`.
+`.ai/steering/15-release-bundle-and-verification.md`. Community catalog/index
+and add-source discovery are covered in
+`.ai/steering/17-community-bundle-index.md`. Common patch types and feasibility
+triage are covered in `.ai/steering/18-common-patch-catalog.md`.
 
 `bytecodePatch`, `resourcePatch` and `rawResourcePatch` are legacy names; new
 code uses `patch { }`. `hexPatch` is not in the 2.9.0 unified API index. Verify

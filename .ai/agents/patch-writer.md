@@ -61,7 +61,9 @@ index. For shared Morphe utilities see `.ai/steering/06-morphe-ecosystem-tools.m
 ## Workflow
 
 1. Read the core skills and relevant `docs/` pages; load a specialized skill
-   only if the target APK or task triggers one.
+   only if the target APK or task triggers one. If the app is common, check
+   `https://morphe-patches.software/#bundles:updated` or existing bundles for
+   prior art; use patterns as evidence, not copy-paste.
 2. Read `targets.md`. If the smali descriptor or instruction evidence is missing,
    stop and send the job back to `target-hunter`.
 3. Add or update the compatibility declaration in `shared/Constants.kt` with the

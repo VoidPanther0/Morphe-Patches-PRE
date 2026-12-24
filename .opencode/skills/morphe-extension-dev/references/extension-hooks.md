@@ -61,4 +61,20 @@ to the launcher Activity's `onCreate`, inject after `invoke-super`, and let the
 extension register `ActivityLifecycleCallbacks` with isolated module failures.
 Do not keep destroyed Activities in static fields. Make the bridge idempotent.
 
+## New screen + on/off toggle (app + server use)
+
+When a patch needs a custom screen (settings/debug/control panel):
+
+1. **Screen**: add extension Activity/Fragment/view class. Register Activity in
+   manifest via `resourceXml("AndroidManifest.xml")` and keep stable names.
+2. **Entry point**: inject a button/preference/menu item into an existing
+   settings screen, or launch from a hooked Activity (`onCreate`/menu click).
+3. **On/off**: store toggle in dedicated `SharedPreferences` file. Read it in
+   patched methods/extension hooks; default off when missing.
+4. **Server/request use**: screen can call server APIs through the app's normal
+   client; request/response hooks read the same toggle before changing
+   headers/body/response fields. Only claim effect that server actually accepts.
+5. **Safety**: keep R8 rules for extension Activity/Fragment/view names; verify
+   resource IDs/manifest entry exist in patched APK; no static Activity leaks.
+
 See `docs/4_apis.md` and `.ai/steering/08-advanced-patch-patterns.md`.

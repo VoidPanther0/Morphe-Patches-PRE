@@ -23,6 +23,7 @@ The Morphe ecosystem and its documentation are maintained by
 | [`smali`](https://github.com/MorpheApp/smali) | Dalvik bytecode assembly/disassembly |
 | [`jadb`](https://github.com/MorpheApp/jadb) | ADB front-end used in device workflows |
 | [`morphe-documentation`](https://github.com/MorpheApp/morphe-documentation) | Source of the vendored `docs/` reference |
+| [`morphe-cli`](https://github.com/MorpheApp/morphe-cli) | CLI patching and bundle verification workflows |
 
 ## Community patch repositories
 
@@ -37,6 +38,9 @@ are credited as references, not as endorsements:
 | [`hxreborn/morphe-patches`](https://github.com/hxreborn/morphe-patches) | Extension hooks, in-app settings patterns, multi-version compatibility structure |
 | [`semicoloncolonel/mobile-enhancement-patches`](https://github.com/semicoloncolonel/mobile-enhancement-patches) | Integrity/anti-fraud security caveats for finance/government apps, split-APK bundle notes |
 | [`rushiforai/morphe-patches`](https://github.com/rushiforai/morphe-patches) | Pre-patch client-side vs. server-side feasibility gate conventions |
+| [`bearinmindcat/morphe-patches`](https://github.com/bearinmindcat/morphe-patches) | Broad multi-app compatibility and bundle metadata discipline |
+| [`andronedev/morphe-patches`](https://github.com/andronedev/morphe-patches) | Utility/tooling-oriented patch patterns |
+| [`crimera/piko`](https://github.com/crimera/piko) | Large-scale patch project structure and maintenance patterns |
 
 ## Ported code
 
@@ -49,6 +53,14 @@ in the file history.
 The vendored `docs/` Markdown comes from `MorpheApp/morphe-documentation`.
 Project-specific notes are kept in `.ai/steering/` instead of editing vendor
 docs.
+
+## Community ecosystem
+
+The [morphe-patches.software](https://morphe-patches.software) community index
+lists 900+ public Morphe patch bundles and their maintainers. This workspace is
+meant to help contributors build high-quality bundles that fit that ecosystem.
+Credit belongs to every bundle maintainer whose public work, issue reports, and
+patch patterns make Morphe better.
 
 ## Educational & Research Disclaimer
 
