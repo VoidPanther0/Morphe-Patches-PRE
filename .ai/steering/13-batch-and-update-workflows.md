@@ -34,20 +34,26 @@ bundle that may carry an OBB; `XAPK_REQUIRED` refuses other bundle formats.
 Confirm the exact `ApkFileType` names and the merger entry points for `.apkm`
 and split sets in `docs/4_apis.md` before relying on them.
 
-### Sequential, one app at a time
+### Parallel Multi-App Worker Dispatch
 
-Never run two apps through the pipeline at once. Each app runs its own full
-chain before the next starts:
+When given multiple APKs/XAPKs or a directory (`Auto-pipeline: workspace/APKS/`),
+`MorphePatcher` immediately spawns **N parallel subagent workers in a single turn**
+(one dedicated worker per APK/XAPK, up to 6 concurrent apps):
 
 ```text
-Stage 1 (bounded parallel, up to 3 APKs): recon -> decompile -> hunt
-Stage 2 (serialized Gradle builds):       write -> smoke-test/build -> cleanup
+Per-app worker (up to 6 concurrent apps in workspace/<app_slug>/):
+  Stage 1 (parallel apk-recon + apk-decompiler) -> target-hunter -> patch-writer
+  -> [lock: .gradle-build.lock] ./gradlew build & adb install
+  -> [lock: .git-commit.lock]   git commit
+  -> cleanup
 ```
 
-Stage 1 (`recon`, `decompile`, `hunt`) may run concurrently for up to 3 APKs at
-a time because each app is isolated under `workspace/<app>/`. Stage 2 (`write`,
-`smoke-test/build`, `cleanup`) must run **serially** per app so Gradle builds,
-`patches/build/` output, and the working tree never collide.
+- Never block App B waiting for App A's `apk-recon` or `target-hunter` to finish.
+- `recon`, `decompile`, `target-hunter`, and Kotlin file creation
+  (`patches/src/.../<app>/`) run 100% in parallel across all app workers.
+- Use a lightweight file lock (`.gradle-build.lock` / `.git-commit.lock`) **only**
+  during `./gradlew` compilation, `adb install`, and `git commit` so parallel app
+  workers never collide on Gradle daemon or Git index locks.
 
 ### Per-app key, state and isolation
 

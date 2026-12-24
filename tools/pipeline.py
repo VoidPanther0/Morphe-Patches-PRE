@@ -235,6 +235,36 @@ def _stage(name: str, argv: list[str], *, env: dict | None = None) -> int:
     return proc.returncode
 
 
+def _acquire_lock(lock_path: Path, timeout_s: float = 300.0):
+    """Lightweight exclusive file lock for serializing Gradle/adb/git across parallel workers."""
+    import contextlib
+    import os
+    import time
+
+    @contextlib.contextmanager
+    def _ctx():
+        deadline = time.monotonic() + timeout_s
+        while True:
+            try:
+                fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode("ascii"))
+                os.close(fd)
+                break
+            except FileExistsError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"Timed out waiting for lock: {lock_path}")
+                time.sleep(0.5)
+        try:
+            yield
+        finally:
+            try:
+                lock_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    return _ctx()
+
+
 def loop(args) -> int:
     key = args.key
     if key is None:
@@ -302,7 +332,11 @@ def loop(args) -> int:
         return 0
 
     for name, argv, env in stages:
-        rc = _stage(name, argv, env=env)
+        if name in ("build bundle", "install"):
+            with _acquire_lock(ROOT / ".gradle-build.lock"):
+                rc = _stage(name, argv, env=env)
+        else:
+            rc = _stage(name, argv, env=env)
         if rc != 0 and not args.keep_going:
             print()
             fail(f"stopped at `{name}` (pass --keep-going to continue)")

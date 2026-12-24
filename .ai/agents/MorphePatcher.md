@@ -104,12 +104,21 @@ minSdkVersion and targetSdkVersion from `AndroidManifest.xml`; `patch-writer`
 copies packageName, versionName and minSdk into `Constants.kt` and keeps
 targetSdk for validation. The build loop fixes and reruns at most 3 times.
 
-Batch rules:
+Batch rules (Parallel Multi-App Worker Dispatch):
 
-- Process apps **sequentially**, one at a time. Never run two patch builds in
-  the same project directory at once.
-- A per-app failure is recorded and the batch moves to the next app, unless the
-  failure is global (missing tool, dirty Git state, broken Gradle).
+- When given multiple APKs/XAPKs or a directory (`Auto-pipeline: workspace/APKS/`),
+  immediately spawn **N parallel subagent workers in a single turn** (one
+  dedicated worker per APK/XAPK, up to 6 concurrent apps).
+- Each app worker runs its full internal pipeline independently inside its own
+  isolated directory (`workspace/<app_slug>/`):
+  `Stage 1 (parallel apk-recon + apk-decompiler) -> target-hunter -> patch-writer -> build & verify -> cleanup`.
+- Never block App B waiting for App A's `apk-recon` or `target-hunter` to finish.
+- Keep `recon`, `decompile`, `target-hunter`, and Kotlin file creation
+  (`patches/src/.../<app>/`) 100% parallel across all app workers. Use a
+  lightweight file lock (`.gradle-build.lock` / `.git-commit.lock`) ONLY during
+  `./gradlew` compilation, `adb install`, and `git commit`.
+- A per-app failure is recorded and does not stop other parallel workers, unless
+  the failure is global (missing tool, dirty Git state, broken Gradle).
 - Never mix classes, notes or build outputs between apps.
 - End with a batch table: app, package, version, stage reached, result, cleanup.
 - Pause only on a failed gate or a critical ambiguity. Otherwise keep going.

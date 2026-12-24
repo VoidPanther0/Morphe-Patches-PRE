@@ -94,10 +94,13 @@ Or start it from the OpenCode CLI:
 opencode run "Auto-pipeline: workspace/"
 ```
 
-MorphePatcher processes each app sequentially through
-`apk-recon -> apk-decompiler -> target-hunter -> patch-writer -> smoke-test and build -> cleanup`
-and only pauses on a failed gate or a critical ambiguity. A per-app failure is
-recorded and the batch moves on unless the failure is global. Add "deploy" to
+MorphePatcher dispatches **N parallel subagent workers in a single turn** (one
+dedicated worker per APK/XAPK, up to 6 concurrent apps), each running
+`Stage 1 (parallel apk-recon + apk-decompiler) -> target-hunter -> patch-writer -> smoke-test and build -> cleanup`
+independently in `workspace/<app_slug>/` (serializing only `./gradlew`,
+`adb install`, and `git commit` via lightweight file locks). It only pauses on a
+failed gate or a critical ambiguity. A per-app failure is recorded without
+blocking other parallel workers unless the failure is global. Add "deploy" to
 the request when you also want the APK patched, installed and committed.
 
 ### Update an existing app

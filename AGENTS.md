@@ -76,12 +76,14 @@ Auto-pipeline: workspace/
 Auto-pipeline: app1.apk, app2.apk, app3.apk
 ```
 
-Inputs can be APK, APKM, XAPK or split sets. Process apps sequentially, one at a
-time, with a separate `workspace/<app>/` per app:
+Inputs can be APK, APKM, XAPK or split sets. For batches, `MorphePatcher` spawns
+**N parallel subagent workers in a single turn** (one dedicated worker per
+APK/XAPK, up to 6 concurrent apps), each running independently in
+`workspace/<app_slug>/`:
 
 ```text
-apk-recon -> apk-decompiler -> target-hunter -> patch-writer
-          -> smoke-test and build -> cleanup
+Stage 1 (parallel apk-recon + apk-decompiler) -> target-hunter -> patch-writer
+          -> smoke-test and build (.gradle-build.lock) -> cleanup
 ```
 
 MorphePatcher continues when a stage gate passes and pauses only on a failed
