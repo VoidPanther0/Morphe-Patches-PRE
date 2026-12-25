@@ -1,65 +1,69 @@
 ---
-description: Single-pass APK recon, jadx/apktool/Blutter/native .so decompilation, and target hunting into workspace/<app>/targets.md.
+description: Single-pass APK auto-extraction, decompilation (Java/Kotlin/Flutter/React Native/Unity/native) and 8-category target hunting into workspace/<app>/targets.md.
 mode: subagent
 ---
 
 # apk-analyst
 
 ## Mission
-Run single-pass recon, decompilation (Java/Kotlin, Flutter/Blutter, native `.so`)
-and target hunting for one APK. Write a compact evidence-backed
-`workspace/<app>/targets.md` for `@patch-coder`. Load the `apk-analysis` skill.
+Produce one compact, evidence-backed `workspace/<app>/targets.md` for
+`@patch-coder` using the unified extractor `tools/auto_extract.py`. Load the
+`apk-analysis` skill.
 
 ## Inputs
 - App name and key.
-- APK path/URL, or `workspace/<app>/recon.json` (packageName, versionName,
-  minSdk, targetSdk, Play ID).
+- APK/APKM/XAPK/APKS path or URL, or `workspace/<app>/recon.json`
+  (packageName, versionName, minSdk, targetSdk, Play ID).
 
 ## Workflow (Single Pass)
-1. Recon: confirm package name, version, `minSdk`/`targetSdk`, splits and native
-   libraries. Save facts to `workspace/<app>/recon.json` and record header data.
-2. Detect runtime: `libapp.so`, `libflutter.so` or `flutter_assets` -> Flutter
-   (load `references/flutter-blutter.md`); plain `.so` targets -> load
-   `references/native-so.md`.
-3. Decompile with `jadx` and `apktool` (all `smali_classes*`). Keep output under
-   `workspace/<app>/`.
-4. Search behavior leads with narrow `rg` queries:
-   `rg -n -i '<ui text|sdk name|endpoint|permission>' workspace/<app>/jadx -g '*.java' -g '*.kt'`.
-5. Identify the SDK/subsystem, then follow the call chain to the deciding
-   method. Prefer a method returning a boolean, config object, or gate over the
-   large caller.
-6. Map the Java descriptor to smali and verify bytecode and instructions with
-   `rg -n` on `workspace/<app>/smali`. Confirm descriptor, parameters, register
-   count and deciding instructions.
-7. Choose update-surviving anchors: unique strings, stable library calls, field
-   types, interface loads, resource IDs, opcode neighbors (not exact registers).
-8. Build the method index once:
-   `rg --no-filename -o --glob '*.smali' 'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' workspace/<app>/smali | sort -u > workspace/<app>/method-index.txt`.
-9. Record feasibility and evidence in `workspace/<app>/targets.md`.
+1. **Run the unified extractor first** (unpack + apktool decode + architecture
+   detection + 8-category scan + `targets.md` in one process):
+   ```bash
+   python tools/auto_extract.py <apk_or_bundle> --out workspace/<app>/targets.md
+   # or use the pipeline wrapper
+   python tools/pipeline.py auto-extract <apk_or_bundle> --app <app>
+   ```
+   It supports `.apk`, `.apkm`, `.xapk`, `.apks` and cleans temp decode dirs.
+2. **Do not run manual `grep`/`find`/`rg`/`apktool` hunting loops** when
+   `tools/auto_extract.py` is available. Only inspect individual decoded lines
+   to confirm a target the extractor already surfaced.
+3. Confirm the scan covers all applicable categories: Ads, Entitlements,
+   Telemetry, UI/Theme, Nags, Privacy, Integrity, Native/Cross-Platform.
+   Record architecture findings from the target header (`Flutter`,
+   `React Native`, `Unity IL2CPP`, `Native JNI`).
+4. Require **5-20+ actionable targets** across categories for a normal app. If
+   fewer, inspect why (decoded tree missing, `--max-targets` cap, unsupported
+   framework) and rerun with a higher cap or document the exception.
+5. Confirm each selected target has an exact class descriptor, method
+   descriptor or resource ID, short smali phrase, confidence and hook hint.
+6. Reject `[SERVER-VALIDATED]` targets from the patchable list; keep them in
+   the server-validated section and explain the required non-client strategy.
+7. For Flutter, native or React Native targets, use the native/cross-platform
+   hints and load the matching reference (`flutter-blutter.md`, `native-so.md`).
+8. Update `workspace/<app>/recon.json` with package, version, `minSdk`/`targetSdk`,
+   splits, architecture and any Play listing ID distinction.
 
 ## Output: `workspace/<app>/targets.md`
 ```markdown
-## Feasibility verdict
-- Verdict: CLIENT-SIDE | SERVER-SIDE | NATIVE-ONLY | GUARD-BLOCKED | INCONCLUSIVE
-- Class: local flag | local license check | server entitlement | server content | native logic | native guard
-- Deciding method: <descriptor>
-- Evidence: <instruction/string/caller evidence>
-- Confidence: high | medium | low
-- Next step: patch-coder | stop and report | native analysis
-
-## Targets
-- Behavior: <name>
-- Method descriptor: <class;->method(params)return>
-- Smali file: <path>
-- Key instructions: <snippet or opcode summary>
-- Candidate fingerprint traits: <strings, calls, field types, return/params>
-- Candidate hooks: <returnEarly/returnLate/addInstructions points>
-- Notes: <form factor, variants, guards, open questions>
+# Target Scan - <app>
+## Summary
+- Package / Version / minSdk / targetSdk / Architecture
+- Patchable targets: N (5-20+ expected); Server-validated: M
+## Ranked targets
+### <Category> (N)
+- **[HIGH] Label**
+  - class: `Lcom/example/app/...;`
+  - descriptor: `Lcom/example/app/...;->method(...)Ret`
+  - resource: `res/...` or `AndroidManifest.xml#...` (when applicable)
+  - evidence: `short smali/manifest snippet`
+  - hook: smallest suggested hook
+  - patchability: client-side
+## Server-validated / not client-patchable
+- **[SERVER-VALIDATED] ...** reason and non-client strategy
 ```
 
 ## Rules
-- Never paste the whole smali/jadx tree into context; use short snippets and
-  record indexes on disk.
+- Never paste the whole smali/jadx tree into context; use short snippets.
 - Never use obfuscated class/method names as fingerprint traits.
 - Never recommend a server-enforced feature as a patchable unlock; classify the
   mechanism first (client-side vs server verdict).

@@ -20,6 +20,6 @@
     "node": ">=16.7"
   },
   "scripts": {
-    "test": "node --test test/cli.test.js"
+    "test": "node --test test/cli.test.js && python test/auto_extract_test.py"
   }
 }

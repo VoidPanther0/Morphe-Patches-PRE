@@ -46,6 +46,75 @@ description: Write Morphe 2.9.0+ Kotlin fingerprints, patches, extensions and sm
     ```
     Validate the generated metadata and report the result.
 
+## Morphe 2.9.0+ API Cheat Sheet
+Verify exact signatures in `docs/` before shipping; this is the short shape.
+```kotlin
+// Imports (patch globals live in app.morphe.patcher.patch; Fingerprint needs no import)
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.deleteResource
+import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.listApkEntries
+import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.patch.option
+
+// Unified patch (2.3.0+): bytecode, resources and raw files in one patch
+val examplePatch = patch(
+    name = "Example",
+    description = "Example behavior change.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_EXAMPLE)
+    dependsOn(otherPatch)
+    extendWith("extension.mpe")
+
+    // Options: stringOption/booleanOption/intOption are built in;
+    // option<T>() adds a custom-typed option.
+    val mode by stringOption(name = "Mode", default = "safe")
+    val custom by option<String>(name = "Custom")
+
+    execute {
+        ExampleFingerprint.method.returnEarly(true)
+        resourceXml("res/values/strings.xml").use { strings ->
+            strings.resource("app_name").text = "Example"
+        }
+        resourceFile("res/raw/config.json").writeText("{}")
+        deleteResource("res/drawable/old.png")
+        val entries = listApkEntries("lib/")
+        classDefBy("Lcom/example/app/Gate;")
+        mutableClassDefBy("Lcom/example/app/Flag;").methods.forEach { it.returnEarly(false) }
+        document("res/values/strings.xml").use { /* DOM edits when needed */ }
+    }
+    finalize { /* reverse-order cleanup; close shared resources */ }
+}
+
+// Fingerprint (no import): anchors on stable traits, never obfuscated names
+object ExampleFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("example_cfg_key"),
+    filters = listOf(
+        methodCall("Lcom/example/app/Sdk;->isEnabled(Landroid/content/Context;)Z"),
+    ),
+)
+```
+- `bytecodePatch`, `resourcePatch`, `rawResourcePatch` are deprecated legacy
+  builders (removed from new code in 2.3.0); port them to `patch { ... }` with
+  global functions (`resourceFile`, `deleteResource`, `document`, `resourceXml`).
+- Byte editing: `Fingerprint.method` (a `MutableMethod`) with
+  `addInstructions(index, smali, ExternalLabel(...))`, `replaceInstructions`,
+  `returnEarly(value)`, `returnLate(value)`, `instructionMatches[index].index`,
+  temporary registers `t0`, `t1`, ... and `addMethod(...)`.
+- `BytecodeEditor` is not a documented Morphe 2.9.0 API in `docs/`; edit bytecode
+  through `MutableMethod`/fingerprint methods above. Do not invent imports.
+- `app.morphe.patcher.patch` also exports `replaceStrings(...)`,
+  `matchAllMethodIndicesForEach(...)`, `addPatchInterface(...)`,
+  `resourceId(...)`, `decode(...)`, `listDecodableFiles(...)`; check
+  `docs/4_apis.md` and `docs/5_patcher_changes.md` for details.
+
 ## Hard Anti-Patterns
 - Never ship an app-specific patch without `compatibleWith(...)`.
 - Never set `minSdk = null` or omit it on an `AppTarget`; take it from recon

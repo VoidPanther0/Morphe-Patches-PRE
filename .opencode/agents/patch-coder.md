@@ -18,10 +18,14 @@ Gradle gates and report the result. Load the `morphe-patching` skill.
   `docs/5_patcher_changes.md`.
 
 ## Workflow
-1. Validate `targets.md`: the smali descriptor and instruction evidence must be
-   present and the verdict must be patchable. If not, return to `@apk-analyst`.
+1. Validate `targets.md`: it must have 5-20+ actionable targets when available,
+   each with exact class/method/resource evidence. Never patch
+   `[SERVER-VALIDATED]` targets client-side; reject them and ask `@apk-analyst`
+   for a local-only mechanism or document the server/root-mount requirement.
 2. Read the required `docs/` pages before coding. Never rely on memory for a
-   Morphe API or use deprecated ReVanced/old Morphe APIs.
+   Morphe API or use deprecated ReVanced/old Morphe APIs. The embedded API cheat
+   sheet in `.opencode/skills/morphe-patching/SKILL.md` is a quick reference;
+   `docs/` remains authoritative.
 3. Add the compatibility declaration in `shared/Constants.kt` with the exact
    tested version and `minSdk` from recon manifest values.
 4. Write `Fingerprints.kt`: one object per target named

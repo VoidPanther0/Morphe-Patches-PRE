@@ -466,6 +466,15 @@ def main(argv: list[str]) -> int:
     ua.add_argument("--with-res", action="store_true", help="if decompile is needed, include resources")
     ua.add_argument("--skip-decompile", action="store_true", help="do not decompile even if fingerprints fail")
 
+    ae = sub.add_parser("auto-extract", help="unpack/decompile + scan 8 categories -> workspace/<app>/targets.md")
+    ae.add_argument("source", nargs="?", type=Path, help="APK/APKM/XAPK/APKS (omit with --decoded)")
+    ae.add_argument("--decoded", type=Path, help="scan an existing decoded tree")
+    ae.add_argument("--app", help="app key (default: input stem or output parent)")
+    ae.add_argument("--out", type=Path, help="output path (default: workspace/<app>/targets.md)")
+    ae.add_argument("--max-targets", type=int, default=80)
+    ae.add_argument("--per-category", type=int, default=12)
+    ae.add_argument("--keep-temp", action="store_true", help="keep decoded temp tree")
+
     l = sub.add_parser("loop", help="build -> gate -> apply -> install -> A/B")
     l.add_argument("--package", required=True)
     l.add_argument("--key", help="appdata key (default: derived from --package)")
@@ -507,6 +516,25 @@ def main(argv: list[str]) -> int:
             need_resources=args.with_res,
             skip_decompile=args.skip_decompile,
         )
+    if args.command == "auto-extract":
+        if args.source is None and args.decoded is None:
+            raise ToolError("auto-extract needs an APK/bundle path or --decoded <dir>")
+        key = args.app or (args.source.stem if args.source else args.decoded.name)
+        out = args.out or (REPO_ROOT / "workspace" / key / "targets.md")
+        cmd = [PY, str(TOOLS_DIR / "auto_extract.py")]
+        if args.source is not None:
+            cmd.append(str(args.source))
+        if args.decoded is not None:
+            cmd += ["--decoded", str(args.decoded)]
+        cmd += [
+            "--out", str(out),
+            "--app", key,
+            "--max-targets", str(args.max_targets),
+            "--per-category", str(args.per_category),
+        ]
+        if args.keep_temp:
+            cmd.append("--keep-temp")
+        return _stage("auto-extract", cmd)
     return loop(args)
 
 

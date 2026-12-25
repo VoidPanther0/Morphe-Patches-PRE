@@ -29,9 +29,24 @@ git status --short
 | Patch files and smoke test written | Verify | `./gradlew test` then `./gradlew buildAndroid` |
 | All gates pass | Commit | Semantic commit on `main`, push `origin main` |
 
+## Auto-pipeline: `workspace/` flow
+1. Intake every APK/APKM/XAPK/APKS and run
+   `python tools/auto_extract.py <apk_or_bundle> --out workspace/<app>/targets.md`
+   (or `python tools/pipeline.py auto-extract <apk> --app <app>`) per APK in
+   parallel, up to 6 concurrent apps.
+2. Dispatch `@apk-analyst` to confirm the emitted 5-20+ actionable targets and
+   recon metadata (`workspace/<app>/recon.json`).
+3. Dispatch `@patch-coder` with `workspace/<app>/targets.md`; exclude
+   `[SERVER-VALIDATED]` targets from client-side patches.
+4. Verify with `./gradlew test` and `./gradlew buildAndroid`
+   (`generatePatchesList` before release metadata checks).
+5. Clean temp unpack/decode directories (auto_extract does this by default;
+   remove any `--keep-temp` leftovers and never commit `workspace/`).
+6. Commit only source changes on `main` and push `origin main`.
+
 ## Parallel Dispatch
-- Multiple APKs/APKMs/XAPKs: launch one independent `apk-analyst -> patch-coder`
-  chain per app in `workspace/<app_slug>/`, up to 6 concurrent apps.
+- Multiple APKs/APKMs/XAPKs: launch one independent `auto_extract -> apk-analyst
+  -> patch-coder` chain per app in `workspace/<app_slug>/`, up to 6 concurrent apps.
 - Serialize only shared-resource actions: `./gradlew`, `adb install`, and
   `git commit`.
 - A per-app failure is recorded without blocking other apps unless global.

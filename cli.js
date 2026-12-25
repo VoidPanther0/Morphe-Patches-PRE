@@ -397,6 +397,14 @@ function doctor(target) {
       optional: true,
       detail: python || "not found (optional, needed for tools/)",
     },
+    {
+      name: "auto-extract",
+      ok: fs.existsSync(path.join(target, "tools", "auto_extract.py")),
+      optional: true,
+      detail: fs.existsSync(path.join(target, "tools", "auto_extract.py"))
+        ? path.join(target, "tools", "auto_extract.py")
+        : "not found (run node cli.js --update to install the extraction engine)",
+    },
   ];
 
   console.log(`Morphe Patches Skill doctor (${target})`);

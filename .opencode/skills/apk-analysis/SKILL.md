@@ -6,57 +6,63 @@ description: Decompile Java/Kotlin/Flutter/native APKs, trace obfuscated methods
 # APK Analysis
 
 ## When to Use
-- Any APK reverse-engineering task requiring jadx/apktool/smali analysis.
-- Target behavior detection (ads, premium, telemetry, UI changes, guards).
-- Detection of `libapp.so`, `libflutter.so`, `flutter_assets` or plain native
-  `.so` targets for the specialized reference workflows.
+- Any APK reverse-engineering task requiring decompilation/smali analysis.
+- Target behavior detection across ads, entitlements/paywalls, telemetry,
+  UI/theme/visuals, nags/popups, privacy/hardening, re-signing/integrity, and
+  native/cross-platform code.
+- Detection of `libapp.so`, `libflutter.so`, `flutter_assets`, React Native
+  `index.android.bundle`, Unity `libil2cpp.so` / `global-metadata.dat`, or plain
+  native `.so` targets.
 
-## Workflow
+## Primary Workflow: `tools/auto_extract.py`
+Use the shipped extractor first. It is stdlib-only and handles `.apk`, `.apkm`,
+`.xapk`, `.apks`, apktool decode, architecture detection and the 8-category
+scan in one process. **When `tools/auto_extract.py` is available, do not run
+manual `grep`/`find`/`rg`/`apktool` loops to hunt targets.**
+```bash
+python tools/auto_extract.py app.apk --out workspace/<app>/targets.md
+python tools/auto_extract.py app.apkm --app <app> --out workspace/<app>/targets.md
+python tools/auto_extract.py --decoded workspace/<app>/smali --out workspace/<app>/targets.md
+python tools/pipeline.py auto-extract app.apk --app <app>
+```
+It writes a compact, ranked `targets.md` grouped by category with exact class
+descriptors, method descriptors, short smali context, resource IDs, manifest
+evidence and native/cross-platform signals. Temp unpack trees are cleaned up
+automatically.
+
+## Required Targets
+- A usable `targets.md` contains **5-20+ actionable targets** spread across the
+  categories that apply to the app, not a single favorite method.
+- Every target must include: category, confidence, exact class descriptor,
+  method descriptor or resource ID, short evidence, suggested hook and
+  patchability (`client-side` vs `server-validated / NOT client-patchable`).
+- If the count is below 5 for an app that clearly has ads/entitlements/telemetry,
+  treat the scan as incomplete and inspect the decoded tree or rerun with a
+  higher `--max-targets` / `--per-category`.
+
+## Follow-up Work (only when auto_extract output is thin)
 1. Record recon facts in `workspace/<app>/recon.json`: package name, version,
    `minSdk`, `targetSdk`, splits and native libraries. Treat manifest package
    and Play listing ID as separate values.
-2. Decompile with `jadx` and `apktool` into `workspace/<app>/`:
-   ```bash
-   jadx --no-debug-info --deobf-min 3 -d workspace/<app>/jadx app.apk
-   apktool d -f app.apk -o workspace/<app>/apktool
-   ```
-3. Search for behavior leads with narrow queries:
-   ```bash
-   rg -n -i '<ui text|sdk name|endpoint|permission>' workspace/<app>/jadx -g '*.java' -g '*.kt'
-   ```
-4. Identify the SDK or subsystem from the matches.
-5. Follow the call chain to the deciding method. Prefer the method returning a
-   boolean, config object, or gate over the large caller.
-6. Map the Java descriptor to smali:
-   `com.example.ads.AdGate -> smali/com/example/ads/AdGate.smali`.
-   Verify with `rg -n` on `workspace/<app>/apktool/smali*`.
-7. Confirm the method descriptor, parameters, register count and deciding
-   instructions using the narrow patterns in `references/smali-tracing.md`.
-8. Choose update-surviving anchors: unique string constants, stable library
-   calls, field types, interface loads, resource IDs, opcode neighbors (never
-   exact register numbers).
-9. Build a method index once for large APKs:
-   ```bash
-   rg --no-filename -o --glob '*.smali' 'L[^;]+;->[^ (]+\([^)]*\)[^ ]+' \
-     workspace/<app>/apktool/smali* | sort -u > workspace/<app>/method-index.txt
-   ```
-10. Record evidence in `workspace/<app>/targets.md`: feasibility verdict,
-    deciding method descriptor, instructions, callers, confidence and candidate
-    fingerprint traits.
+2. Read the relevant lines around a target in `workspace/<app>/smali*` to confirm
+   the deciding method, register usage and exact instructions.
+3. Map any extra Java descriptor to smali:
+   `com.example.app.ads.AdGate -> smali/com/example/app/ads/AdGate.smali`.
+4. Choose update-surviving anchors: unique string constants, stable library
+   calls, field types, interfaces, resource IDs, opcode neighbors (never exact
+   register numbers or obfuscated names).
 
-## Hard Anti-Patterns
-- Never dump a whole smali/jadx tree into chat context; keep indexes on disk
-  and include only short snippets.
-- Never use obfuscated class or method names as fingerprint traits.
-- Never pin an obfuscated name; anchor on strings, library calls, field types
-  or interfaces instead.
-- Never skip the method index step for large or multi-split APKs.
-- Never recommend a server-enforced feature as a patchable unlock; classify
-  the mechanism first (local check vs server verdict).
+## Verification Rules
+- Never recommend a `[SERVER-VALIDATED]` target as patchable client-side;
+  classify the mechanism first (local check vs server verdict).
 - Never copy real third-party app package names; use `com.example.app` only.
+- Never dump whole smali/jadx trees into chat; keep evidence short.
+- Never use obfuscated class or method names as fingerprint traits.
+- Never write patch code or run Gradle; that belongs to `@patch-coder`.
 
 ## References (load on demand)
-- `references/smali-tracing.md` - narrow smali tracing and fast indexing.
+- `references/smali-tracing.md` - narrow smali tracing when auto_extract output
+  needs confirmation.
 - `references/flutter-blutter.md` - Flutter/Blutter staging, Dart snapshot and
   ARM64 byte evidence.
 - `references/native-so.md` - native `.so` detection, `JNI_OnLoad`, build-time

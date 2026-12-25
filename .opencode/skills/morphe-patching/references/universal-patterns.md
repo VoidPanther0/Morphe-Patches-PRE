@@ -119,6 +119,119 @@ Three mechanisms, three verdicts:
    signals spoofed. Classify which mechanism an app uses before patch work
    starts (`apk-analysis` feasibility gate).
 
+## 8. Eight-category recipes (`com.example.app`)
+Each recipe assumes targets from `workspace/<app>/targets.md`; anchor on the
+emitted descriptors, not on names below. Package/class names are placeholders.
+
+### 8.1 Ads (all SDKs + UMP)
+- Gate the load/show boundary, not the view: fingerprint the SDK load/request
+  method (`loadAd`, `loadRewardedVideo`, mediation init) and `returnEarly()` or
+  replace the show call behind an option. Keep callbacks safe (reward listener
+  must still grant if the app awaits it; prefer auto-granting locally).
+- Batch third-party SDKs (`applovin`, `ironsource`, `unity3d/ads`, `mintegral`,
+  `vungle`, `adcolony`, `inmobi`, `pangle`, `chartboost`, `startapp`) by
+  fingerprinting their init/load boundary classes; no SDK-specific dependency.
+- UMP/GDPR: stub `requestConsentInfoUpdate`/consent form launch and force local
+  `canRequestAds`/status getter to granted only when no server consent verdict
+  exists. Manifest ad permissions (`AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`) can
+  be removed with `document("AndroidManifest.xml")` when opt-in.
+- Verification: run the smoke test and check no ad load call remains in the
+  patched smali; keep ad-free behavior default-on only if the user opted in.
+
+### 8.2 Entitlements & paywalls
+- Local boolean getters (`isPro`, `isPremium`, `isSubscribed`, `hasActiveSubscription`)
+  and local billing/RevenueCat adapters: `returnEarly(true)` on the getter or
+  force the entitlement object field; hide paywall/upsell activities with
+  `document`/manifest or stub their launch intent.
+- Flow adapters (billing client, RevenueCat, Adapty, Qonversion) need the local
+  purchase-state method, not a network call; keep purchase/restore entry points
+  safe when offline.
+- **Server-validated** receipt/entitlement checks (`verifyReceipt`,
+  `verifyPurchase`, server entitlement API) are `[SERVER-VALIDATED]`: do not
+  write a client unlock for them. Patch only a local gate proven by smali
+  evidence, or document Root Mount/server work.
+- Verification: test both `isPro` true and a paywall-launch target if both exist;
+  assert no server-verdict method was stubbed.
+
+### 8.3 Telemetry & trackers
+- Firebase Analytics/Crashlytics/Perf, Sentry, AppsFlyer, Adjust, Branch,
+  Mixpanel, Amplitude, OneSignal, Segment, Braze: stub SDK init/start and
+  event/capture/identify calls at their boundary (`returnEarly()` on boolean
+  init or void no-op), keeping app startup intact.
+- Use a single `<Behavior>Fingerprint` per SDK boundary; add option to disable
+  only analytics while preserving crash reporting if requested.
+- Strip tracking query params (`utm_*`, `fbclid`, `gclid`) with
+  `replaceStrings(...)` or at URL builder methods; remove extra manifest
+  tracking permissions via `document("AndroidManifest.xml")`.
+- Verification: smoke test starts app; patched smali has no event call in the
+  selected methods; never claim telemetry blocked if it is sent by a server.
+
+### 8.4 UI / theme / visuals
+- Dark/AMOLED palette: `resourceXml("res/values/colors.xml")` (or per-qualifier
+  `values-night`) rewrite dark/surface colors to `#FF000000`; `styles.xml`
+  override theme parent/colors. Keep text contrast and `values-night` parity.
+- `FLAG_SECURE`: clear `0x2000` at `addFlags`/`setFlags` call sites or in a
+  lifecycle extension (`window.clearFlags(FLAG_SECURE)` on resume; re-apply
+  because apps re-add it). Mask the register for `setFlags`.
+- Refresh-rate lock: set `preferredDisplayModeId`/`preferredRefreshRate` on
+  `WindowManager.LayoutParams` at `onCreate`/`onResume`, save/restore on toggle.
+- Promo/upsell clutter and watermarks: hide the container (`android:visibility`
+  via `resourceXml` on layout) or replace watermark strings; keep layout IDs from
+  the scan output.
+- Verification: smoke test applies resources; check XML edits parse and the
+  target layout/string resource still exists.
+
+### 8.5 Nags, popups & friction
+- In-app review (`ReviewManager.requestReviewFlow/launchReviewFlow`), forced
+  update (`AppUpdateManager.getAppUpdateInfo/startUpdateFlow`), rate dialogs,
+  onboarding/login blockers: `returnEarly()` on the deciding gate or remove the
+  launch call; preserve explicit user-initiated flows if an option separates
+  them.
+- Splash delays: remove `postDelayed` handoff or gate the SplashActivity; keep
+  app startup path valid.
+- Store nag/update strings are secondary evidence; prefer the deciding method.
+- Verification: smoke test startup; patched target method returns/skips as
+  intended; no infinite launch loop introduced.
+
+### 8.6 Privacy & hardening
+- `allowBackup=true` / `debuggable=true`: rewrite manifest attributes with
+  `document("AndroidManifest.xml")` (use `resourceXml` for compiled XML edits).
+- Exported components: restrict `android:exported` only after checking callers
+  from the scan; do not break launcher/intent-filter entry points.
+- Root/emulator/VPN detection: `returnEarly(false)` on local detection methods
+  (`isRooted`, `isEmulator`, `isVpnActive`, `isGooglePlayServicesAvailable=0`);
+  keep server-sent flags in mind — local bypass may not satisfy a backend.
+- Remove tracking/ads permissions when opt-in; document broken features.
+- Verification: manifest parse + smoke test; assert only intended permissions
+  are removed and launcher activity remains exported.
+
+### 8.7 Re-signing & integrity
+- Local cert/signature digest checks: patch the local comparison/digest gate
+  (`returnEarly` or return original digest/header), but first classify whether
+  the verdict is client-local or server-validated.
+- `X-Android-Cert` / `X-Android-Package` headers: replace with original cert
+  SHA-1 only if the backend accepts that cert; otherwise not fixable client-side.
+- PairIP / Play Integrity / SafetyNet / LVL: inspect native/VM/licensing
+  evidence first; these are `[SERVER-VALIDATED]` in the scan output. Document
+  Root Mount/original-signature strategy instead of blind client stubs.
+- Verification: smoke test; if server-validated, assert no client-stub patch is
+  shipped and report the required non-client strategy.
+
+### 8.8 Native & cross-platform
+- Flutter: inspect `libapp.so`/`libflutter.so` (Blutter if installed) and patch
+  AOT snapshots with length-preserving `rawResourcePatch`/`resourceFile` writes
+  only after symbol mapping; `tools/auto_extract.py` emits the AOT magic offset.
+- Unity IL2CPP: match `global-metadata.dat` with `libil2cpp.so`; prefer managed
+  DEX hooks when available and native symbol inspection otherwise.
+- React Native: hook the JS bridge/native modules or verified strings; never
+  blind-patch minified `index.android.bundle`.
+- Native JNI: identify the Java `native` declaration and `System.loadLibrary`
+  call, then inspect the matching `.so` symbol (`JNI_OnLoad`, JNI exports) before
+  any binary edit. Prefer Java-side stubs when the native method only gates UI.
+- Verification: patch applies cleanly (`./gradlew test`), native file length is
+  preserved, and the Java/native boundary is exercised by the smoke test or
+  documented as device-only.
+
 ## Placeholder policy
 Use `com.example.app` only. Never hardcode third-party app package names or
 app-specific fingerprints.
