@@ -39,7 +39,7 @@ The release also publishes `patches-bundle.json` (fields: `created_at`,
 `patches-bundle.png` (512×512) as the source icon. A `patches-bundle.af`
 file is not a Morphe format — it is an Affinity design source for the icon
 and is never consumed. Full conventions (post-release commit, add-source
-link, verification doc): `.ai/steering/15-release-bundle-and-verification.md`.
+link, verification doc): `.opencode/skills/patch-maintenance/references/release-and-signing.md`.
 
 ## 🔑 Losing or replacing a key
 

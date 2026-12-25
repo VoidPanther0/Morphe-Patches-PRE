@@ -1,14 +1,13 @@
 # Morphe Patches AI Skills
 
-Two core skills and four specialized skills for Android APK reverse
-engineering and Morphe patch development, plus the agent definitions and
-steering notes that use them.
+AI agent workspace for Android APK reverse engineering and Morphe 2.9.0+
+patch development. Ships 3 focused agents, 3 modular skills with on-demand
+references, the Morphe Patcher reference docs, and stdlib-only Python helpers.
 
 Built for the [Morphe](https://morphe.software) ecosystem and the community
-bundle catalog at [morphe-patches.software](https://morphe-patches.software)
-(900+ bundles indexed).
+bundle catalog at [morphe-patches.software](https://morphe-patches.software).
 
-## Install into a project
+## Install and maintain
 
 Run inside the project that should receive the workspace:
 
@@ -16,176 +15,115 @@ Run inside the project that should receive the workspace:
 npx github:VoidPanther0/Morphe-Patches-SKILL
 ```
 
-Or pass the target folder:
+Pass a target folder to install elsewhere:
 
 ```powershell
 npx github:VoidPanther0/Morphe-Patches-SKILL C:\path\to\project
 ```
 
-It installs `.opencode/`, `.ai/`, `docs/`, `tools/`, `AGENTS.md`,
-`CLAUDE.md` and `GEMINI.md`, writes `.morphe-skill-manifest.json`, then
-mirrors the workspace where each tool looks for it:
-
-| Path | Used by |
-|---|---|
-| `.opencode/skills/`, `.opencode/agents/` | The workspace itself and OpenCode |
-| `.ai/agents/`, `.ai/steering/` | Canonical agent definitions and guides |
-| `docs/` | Morphe Patcher reference documentation |
-| `tools/` | Stdlib-only Python helpers for intake, fingerprints, patching, device A/B and verification |
-| `.claude/skills/`, `.claude/agents/` | Claude Code |
-| `.agents/skills/` | Codex and Gemini CLI |
-| `.morphe-skill-manifest.json` | Tracks managed files for safe updates |
-
-Omit the target to install into the current directory.
-
-### Update an existing workspace
-
-Refresh the managed skill/agent files without touching patch or extension code:
+Update an existing install (refreshes managed files, adds new skills,
+prunes deleted managed files you did not edit, and leaves `patches/`,
+`extensions/` and user workspaces untouched):
 
 ```powershell
 npx github:VoidPanther0/Morphe-Patches-SKILL --update C:\path\to\project
 ```
 
-`--update` uses `.morphe-skill-manifest.json` to refresh managed files and add
-new managed skills and references under `.opencode/`, `.ai/`, `docs/` and
-`tools/`. It skips files it did not install and never writes to `patches/`,
-`extensions/` or user workspaces.
-
-- Managed files that you edited are kept, not overwritten.
-- For installs made before version 1.1.0, a changed file is copied to `.bak`
-  before it is refreshed.
-- Files that no longer ship are removed only if you have not edited them.
-- An invalid manifest stops the run.
-
-### Check prerequisites
+Check the environment:
 
 ```powershell
 npx github:VoidPanther0/Morphe-Patches-SKILL --doctor C:\path\to\project
 ```
 
-`--doctor` checks Node 16.7+, Java/JDK, `bin/morphe-cli.jar`, `jadx`,
-`apktool`, `adb` and `python`. It is read-only and exits non-zero when a
-required check fails.
+`--doctor` requires Node 16.7+ and JDK 21+ and exits non-zero if either is
+missing. It also reports `bin/morphe-cli.jar`, `jadx`, `apktool`, `adb` and
+`python` for the full patching pipeline and marks missing optional tools as
+warnings. Run it read-only; it never modifies the target.
 
-The installed `tools/` helpers cover the deeper loop. Run:
+### What installs where
 
-```powershell
-python tools/pipeline.py doctor
-python tools/pipeline.py loop --package <package> --install --ab
-```
+`.opencode/` is the single canonical source. The CLI mirrors it and tracks
+every managed file in `.morphe-skill-manifest.json`:
 
-See `tools/README.md` for intake, blutter staging, fingerprint checks, split
-patching, device A/B and the pre-commit gate.
+| Path | Used by |
+|---|---|
+| `.opencode/agents/` | OpenCode: `MorphePatcher`, `apk-analyst`, `patch-coder` |
+| `.opencode/skills/` | Skills + `references/` |
+| `.claude/skills/`, `.claude/agents/` | Claude Code mirrors |
+| `.agents/skills/` | Codex and Gemini CLI mirror |
+| `docs/` | Vendored Morphe Patcher documentation |
+| `tools/` | Stdlib-only Python pipeline helpers |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Root instructions (< 50 lines each) |
 
-### Run the autonomous pipeline
+Update safety: managed files you edited are kept, intentional deletions stay
+deleted, and files that stop shipping are removed only when unmodified.
+Earlier manifests without hashes back up changed files to `.bak` before
+refresh. An invalid manifest stops the run.
 
-Drop one or more APKs, APKMs or XAPKs in the project and send this to the
-MorphePatcher agent:
+## Three-agent pipeline
 
 ```text
-Auto-pipeline: workspace/myapp/app.apk
+MorphePatcher (primary)
+  -> apk-analyst (subagent, one per APK in parallel)
+       recon + jadx/apktool/Blutter/native .so + target hunting
+       -> workspace/<app>/targets.md
+  -> patch-coder (subagent)
+       reads targets.md + docs/ -> Kotlin fingerprints/patches/extensions/tests
+       -> runs ./gradlew test and ./gradlew buildAndroid
+  -> MorphePatcher verifies and commits on main
+```
+
+Drop APKs in the project and ask:
+
+```text
 Auto-pipeline: workspace/
 Auto-pipeline: app1.apk, app2.apk, app3.apk
 ```
 
-Or start it from the OpenCode CLI:
+`MorphePatcher` dispatches up to 6 independent per-APK chains in parallel in
+separate `workspace/<app>/` folders, serializing only Gradle builds, `adb
+install` and `git commit`. A per-app failure is recorded without blocking the
+others. `Update-app: <app> <new.apk>` re-anchors broken fingerprints through
+`patch-coder` and `patch-maintenance`.
+
+## Three ultra-lean skills
+
+`SKILL.md` files stay short (frontmatter + numbered workflow + hard
+anti-patterns); heavy recipes live in `references/` and load on demand.
+
+| Skill | Scope | References |
+|---|---|---|
+| `apk-analysis` | Recon, decompilation, target hunting | `smali-tracing`, `flutter-blutter`, `native-so`, `security-bypass` |
+| `morphe-patching` | Morphe 2.9.0+ fingerprints, hooks, extensions, tests | `fingerprints-and-hooks`, `extensions-and-options`, `universal-patterns`, `troubleshooting` |
+| `patch-maintenance` | Update-app re-anchoring, releases, signing | `update-and-reanchor`, `release-and-signing` |
+
+All shared examples use `com.example.app`; no third-party app packages or
+app-specific patches ship here.
+
+## Python helpers
 
 ```powershell
-opencode run "Auto-pipeline: workspace/"
+python tools/pipeline.py doctor
+python tools/pipeline.py loop --package com.example.app --install --ab
 ```
 
-MorphePatcher dispatches **N parallel subagent workers in a single turn** (one
-dedicated worker per APK/XAPK, up to 6 concurrent apps), each running
-`Stage 1 (parallel apk-recon + apk-decompiler) -> target-hunter -> patch-writer -> smoke-test and build -> cleanup`
-independently in `workspace/<app_slug>/` (serializing only `./gradlew`,
-`adb install`, and `git commit` via lightweight file locks). It only pauses on a
-failed gate or a critical ambiguity. A per-app failure is recorded without
-blocking other parallel workers unless the failure is global. Add "deploy" to
-the request when you also want the APK patched, installed and committed.
-
-### Update an existing app
-
-```text
-Update-app: myapp C:\downloads\myapp-2.3.0.apk
-```
-
-Update-app first runs the existing fingerprints and smoke tests against the new
-APK. If they still resolve, it only appends the new version to compatibility. If
-a fingerprint broke, it decompiles the affected classes, re-anchors the
-fingerprint, verifies offsets, then runs `./gradlew test` and
-`./gradlew buildAndroid`.
-
-After a successful app build and verification, temporary decompiled output and
-dry-run APKs are cleaned up automatically. Notes such as `recon.md`,
-`targets.md` and `deploy.md` are kept. See
-`.ai/steering/14-workspace-cleanup.md`.
-
-## Skills included
-
-| Skill | Scope | What it does |
-|---|---|---|
-| `apk-reverse-engineer` | Core | Decompiles Java/Kotlin APK code, traces obfuscated code and finds the exact class, method and smali instructions a patch must target. |
-| `morphe-patch-builder` | Core | Writes Morphe 2.9.0 fingerprints, Kotlin patches, bytecode hooks and compatibility constants. |
-| `flutter-blutter-re` | Specialized | Blutter staging, Dart snapshot analysis and byte-asserted ARM64 native patching when `libapp.so` / `libflutter.so` / `flutter_assets` are detected. |
-| `morphe-extension-dev` | Specialized | Kotlin/Java extensions, settings and resource hooks, and R8/ProGuard keep rules. |
-| `fingerprint-maintainer` | Specialized | Fast re-anchoring of broken fingerprints during `Update-app`. |
-| `native-so-patching` | Specialized | Build-time and runtime (app-private-storage) binary patching of plain native `.so` libraries, preserving TLS pinning. |
-
-Each lives in `.opencode/skills/<skill>/SKILL.md` (specialized skills also have
-`references/`) and is mirrored to `.claude/skills/` and `.agents/skills/`.
-Core skills load for every app; specialized skills load only when the target
-APK or task triggers them.
+`pipeline.py` checks environment readiness and the workspace layout (3 agents,
+3 skills, `docs/`), then runs build -> static gate -> apply -> install -> A/B.
+See `tools/README.md` for intake, Blutter staging, fingerprint checks, split
+patching, device A/B and the pre-commit gate.
 
 ## Requirements
 
-- Node.js 16.7 or newer (`npx` ships with it).
-- JDK 21 or newer for Morphe builds.
-- `bin/morphe-cli.jar`, `jadx` and `apktool` for the full pipeline. Check with
-  `--doctor`.
+- Node.js 16.7+ (`npx` ships with it).
+- JDK 21+ for Morphe builds.
+- `bin/morphe-cli.jar`, `jadx` and `apktool` for the full pipeline.
 - `adb` (or `jadb`) for optional device install and launch verification.
-- Python 3 for the `tools/` helpers.
-- One agent tool that reads the structure: OpenCode, Claude Code, Codex CLI or
+- Python 3.10+ for the `tools/` helpers.
+- One agent tool that reads the layout: OpenCode, Claude Code, Codex CLI or
   Gemini CLI.
 
-## Agents and steering
+## Credits and contributing
 
-The repository also contains the agent definitions and shared notes used by this
-workspace:
-
-| Path | Contents |
-|---|---|
-| `.ai/agents/` | Canonical agent definitions: `MorphePatcher`, `apk-recon`, `apk-decompiler`, `target-hunter`, `patch-writer`, `patch-deployer` |
-| `.ai/steering/` | Engineering guides (01-18): Gradle/setup, smali/fingerprints, bypass patterns, Git/releases, app indexing, Morphe ecosystem tools, multi-runtime/native patching, advanced patterns, recipes, smoke testing/provenance, declutter, regional/split apps, batch/update workflows, workspace cleanup, release bundle/verification, community bundle index, common patch catalog |
-| `.opencode/agents/` | OpenCode adapters for the same agents |
-| `.opencode/skills/` | Skills and their `references/` files |
-| `tools/` | Stdlib-only Python helpers for intake, fingerprints, patching, device A/B and verification |
-| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Instructions read by OpenCode/Codex, Claude Code and Gemini CLI |
-| `docs/` | Morphe Patcher, development and troubleshooting documentation |
-
-The skills pipeline:
-
-```text
-recon -> decompile -> hunt targets -> write patch -> build + deploy
-```
-
-## Community ecosystem
-
-- Browse community bundles: [morphe-patches.software](https://morphe-patches.software/#bundles:updated)
-- Add a bundle to Morphe Manager: `https://morphe.software/add-source?github=<owner>/<repo>`
-- Official Morphe projects: [MorpheApp](https://github.com/MorpheApp)
-- Official patch template: [MorpheApp/morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template)
-
-## Credits & Attribution
-
-This workspace builds on MorpheApp projects and community Morphe patch
-repositories indexed across the Morphe ecosystem. See [CREDITS.md](CREDITS.md)
-for full attribution, ported-code notes and the educational/research disclaimer.
-
-It distributes only AI agent instructions, documentation and local helper
-scripts: no APKs, no copyrighted binaries and no circumvention keys. It is
-unaffiliated with MorpheApp or any app developer.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the `main`-only workflow, testing
-commands and commit rules.
+See [CREDITS.md](CREDITS.md) for attribution and the educational/research
+disclaimer, and [CONTRIBUTING.md](CONTRIBUTING.md) for the `main`-only
+workflow and test commands.

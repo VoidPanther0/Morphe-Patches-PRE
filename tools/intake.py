@@ -1,6 +1,6 @@
 """Device -> analysed source tree, in one command.
 
-    python tools/intake.py --package np.com.nepalipatro
+    python tools/intake.py --package com.example.app
     python tools/intake.py --package com.hamropatro --census-only
     python tools/intake.py --package com.hamropatro --skip-pull
 
@@ -290,7 +290,7 @@ def resolve_key(package: str, explicit: str | None = None) -> str:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--package", help="package name, e.g. np.com.nepalipatro")
+    ap.add_argument("--package", help="package name, e.g. com.example.app")
     ap.add_argument("--recon", type=Path, help="fast in-memory zipfile recon on an APK, writes workspace/<app>/recon.json")
     ap.add_argument("--key", help="directory key (default: taken from tools/appdata)")
     ap.add_argument("--serial", help="device serial")

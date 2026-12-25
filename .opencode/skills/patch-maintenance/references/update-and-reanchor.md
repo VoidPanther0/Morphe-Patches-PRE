@@ -1,32 +1,44 @@
-# update-and-reanchor.md
+# Update and Re-anchor
 
-## Step-by-step re-anchoring of broken fingerprints during `Update-app`
+Step-by-step re-anchoring of broken fingerprints during `Update-app`.
 
-### When fingerprints break after an app update
-1. Decompile the new APK: `jadx -o new.apk new-release.apk` or `apktool d new-release.apk -o new/`.
+## When fingerprints break after an app update
+1. Decompile the new APK into a clean workspace:
+   `jadx --no-debug-info --deobf-min 3 -d workspace/<app>/jadx new.apk`
+   and `apktool d -f new.apk -o workspace/<app>/apktool`.
 2. Compare existing `Fingerprints.kt` entries against the new smali.
-3. For each broken fingerprint, locate the deciding method in the new decompilation.
-4. Check if the method signature changed, if the string constant was renamed, or if the library call pattern shifted.
+3. For each broken fingerprint, locate the deciding method in the new
+   decompilation and check whether its signature changed, its string constant
+   was renamed, or its library-call pattern shifted.
 
-### Re-anchor using update-surviving anchors
-- **Unique string constants**: Search for a distinctive UI text or error message that likely survives updates. Use `rg -l` to find files containing it.
-- **Stable library calls**: Identify a method call on a rarely-changed library (e.g., Google Play Services, MMKV). These survive proguard/obfuscation better than app-specific code.
-- **Field types**: Prefer `int`, `boolean`, `String` field types over class names. Field descriptors (`I`, `Z`, `Ljava/lang/String;`) are stable.
-- **Interface loads**: `invoke-interface` on a stable interface — survives renaming of implementing classes.
-- **Opcode neighbours**: Look at the instructions immediately before/after the target; these often survive minor updates.
+## Re-anchor with update-surviving anchors
+- **Unique string constants**: distinctive UI text or error messages. Use
+  `rg -l` to find only matching smali files.
+- **Stable library calls**: methods on rarely-changed libraries (for example
+  platform or Play services APIs) survive obfuscation better than app code.
+- **Field types**: prefer descriptors (`I`, `Z`, `Ljava/lang/String;`) over
+  field names.
+- **Interface loads**: `invoke-interface` on stable interfaces survives
+  renaming of implementing classes.
+- **Opcode neighbors**: instructions immediately before/after the target often
+  survive minor updates.
+- **Resource IDs**: stable resource identifiers where applicable.
 
-### Re-anchoring pattern
-1. Find a new unique string or stable call in the new smali: `rg -n 'new_unique_text' new/apktool/smali`.
-2. Map the Java descriptor to smali: `com.example.new.AdGate -> smali/com/example/new/AdGate.smali`.
-3. Verify the method with `rg -n` on the new smali tree.
-4. Update `Fingerprints.kt` with the new descriptor, keeping the same `<Behavior>` name if the purpose is identical, or a new name if the behavior changed.
-5. Update `minSdk` in `shared/Constants.kt` if the new target requires a higher API level.
+## Re-anchoring procedure
+1. Find a new unique string or stable call: `rg -n 'new_unique_text' workspace/<app>/apktool/smali*`.
+2. Map the Java descriptor to its smali path:
+   `com.example.new.AdGate -> smali/com/example/new/AdGate.smali`.
+3. Verify the deciding method with `rg -n` on the new smali tree.
+4. Update `Fingerprints.kt` with the new descriptor, keeping the same
+   `<Behavior>` name when the purpose is unchanged.
+5. Update `minSdk` in `shared/Constants.kt` if the new target needs a higher
+   value.
 6. Run `./gradlew generatePatchesList` and validate metadata.
-7. Run `./gradlew test` and `./gradlew buildAndroid` to confirm the patch still works.
+7. Run `./gradlew test` and `./gradlew buildAndroid` to confirm the patch works.
 
-### If no update-surviving anchor exists
-- The feature may have been restructured in the new version. Flag it as `INCONCLUSIVE` in `targets.md` and stop.
-- Do not force a patch that changes app behavior beyond the intended fix — this introduces instability.
+## If no update-surviving anchor exists
+- The feature was likely restructured. Mark the target `INCONCLUSIVE` in
+  `targets.md` and stop rather than forcing an unstable patch.
 
-## Placeholder Policy
+## Placeholder policy
 Use `com.example.app` only. Never hardcode third-party app package names.

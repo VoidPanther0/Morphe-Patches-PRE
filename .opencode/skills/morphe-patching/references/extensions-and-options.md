@@ -1,40 +1,44 @@
-# extensions-and-options.md
+# Extensions and Options
 
-## Extension patterns and R8/ProGuard keep rules
+## When to write an extension
+- Behavior needs a few lines of Kotlin rather than a full method hook.
+- Injecting code at a lifecycle point (`onResume`, `onCreate`) without
+  replacing the method.
+- Need to modify a field value or call an existing helper/class.
+- The same helper logic would otherwise be duplicated across multiple patches.
 
-### When to write an extension
-- Behavior requires adding a few lines of Kotlin, not a full method hook.
-- Want to inject code at a lifecycle point (`onResume`, `onCreate`) without replacing the method.
-- Need to modify a field value or call a helper from existing classes.
-
-### Extension template
-```kt
-@patch // Morphe 2.9.0+ marker
-fun <App>.execute(): Boolean {
-    // minimal hook body
-    return true
+## Extension shape
+Check the exact extension API in `docs/4_apis.md` and the project's existing
+extensions before writing. Keep it minimal and self-contained:
+```kotlin
+// Sketch only: verify annotations and superclass in docs/4_apis.md.
+class ExampleExtension : Extension(...) {
+    override fun execute(context: ...) {
+        // minimal hook body
+    }
 }
 ```
 
-### R8/ProGuard keep rules (keep only what's needed)
+## Patch options
+- Use the option types supported by your Morphe version (`booleanOption`,
+  `listOption`, `stringOption`, `intOption` as verified in `docs/4_apis.md`).
+- Group breaking changes behind explicit options with conservative defaults.
+- Validate option values and document which features change.
+- Never add a dependency for a few lines of code.
+
+## R8 / ProGuard keep rules
+Keep only what the extension actually needs; verify with a release build:
 ```
--keep class com.example.app.** { *; }
--keepclassmembers class * {
-    @patch *; * → *;
-}
--keep @patch classes
--keep enum * { *; } // preserve extension dispatch
+-keep class com.example.app.extension.** { *; }
+-keepclassmembers class * extends com.example.app.extension.Extension { *; }
 ```
+Avoid global `-keep class ** { *; }` rules.
 
-### Extension + Fingerprint combination
-1. Fingerprint verifies we're in the right method/context.
-2. Extension injects a small behavior change (e.g., toggle a flag, clear a flag).
-3. Fingerprint guards against false-positives on app updates.
+## Form-factor and variant extensions
+- TV: `LEANBACK_LAUNCHER` -> guard UI hooks.
+- IME: `InputMethodService` -> exclude password/URI/email/number fields.
+- React Native: hook JS bridge/storage boundaries, not obfuscated bundle
+  internals.
 
-### Form-factor/variant extensions
-- TV: `LEANBACK_LAUNCHER` → guard UI hooks.
-- IME: `InputMethodService` → exclude password/URI/email/number fields.
-- React Native: bridge boundaries, not obfuscated bundle internals.
-
-## Placeholder Policy
+## Placeholder policy
 Use `com.example.app` only. Never hardcode third-party app package names.

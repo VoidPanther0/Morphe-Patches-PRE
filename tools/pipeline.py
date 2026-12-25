@@ -4,17 +4,17 @@
     python tools/pipeline.py doctor --fix                # ...and fetch the desktop CLI if not
 
     # build -> static gate -> apply -> install -> A/B, in that order
-    python tools/pipeline.py loop --package np.com.nepalipatro --install --ab
+    python tools/pipeline.py loop --package com.example.app --install --ab
 
     # start from an APK you already pulled, skipping the device stages
-    python tools/pipeline.py loop --package np.com.nepalipatro --skip-build --skip-ab
+    python tools/pipeline.py loop --package com.example.app --skip-build --skip-ab
 
 Each stage is a **separate process** running the sibling tool with its own CLI, not an
 in-library call. Two reasons: every tool stays runnable on its own (so a failure is
 reproducible with one copy-pasted command), and the loop's own output cannot interleave
 with a tool's buffered stdout and make a failure hard to attribute.
 
-    doctor   environment readiness, with the fix for each failure
+    doctor   environment readiness + 3-agent/3-skill workspace layout, with the fix for each failure
     build    gradle :patches:generatePatchesList :patches:buildAndroid
     gate     tools/verify.py --app <key>          (fingerprints, literals, bundle dex)
     apply    tools/patch.py --package <pkg>       (merge, patch, graft, align, sign)
@@ -163,6 +163,30 @@ def _appdata_check() -> tuple[bool, str, str]:
     return True, f"{len(keys)}: {', '.join(keys)}", ""
 
 
+def _workspace_layout_check() -> tuple[bool, str, str]:
+    agents = ("MorphePatcher.md", "apk-analyst.md", "patch-coder.md")
+    skills = ("apk-analysis", "morphe-patching", "patch-maintenance")
+    missing = [
+        f".opencode/agents/{name}"
+        for name in agents
+        if not (REPO_ROOT / ".opencode" / "agents" / name).is_file()
+    ]
+    missing += [
+        f".opencode/skills/{name}/SKILL.md"
+        for name in skills
+        if not (REPO_ROOT / ".opencode" / "skills" / name / "SKILL.md").is_file()
+    ]
+    if not (REPO_ROOT / "docs" / "4_apis.md").is_file():
+        missing.append("docs/4_apis.md")
+    if missing:
+        return (
+            False,
+            f"missing {', '.join(missing)}",
+            "reinstall/update with `node cli.js --update <project>`",
+        )
+    return True, f"{len(agents)} agents, {len(skills)} skills, docs", ""
+
+
 def _keystore_check() -> tuple[bool, str, str]:
     if patch_tool.KEYSTORE_META.exists() or patch_tool.KEYSTORE_PATH.exists():
         return True, str(patch_tool.KEYSTORE_PATH), ""
@@ -174,6 +198,7 @@ def _keystore_check() -> tuple[bool, str, str]:
 
 CHECKS: list[tuple[str, str, object]] = [
     ("python", FAIL, _python_check),
+    ("workspace layout", WARN, _workspace_layout_check),
     ("adb", WARN, _adb_check),
     ("jdk / JBR", FAIL, _jbr_check),
     ("apktool", WARN, _apktool_check),
@@ -333,7 +358,7 @@ def loop(args) -> int:
 
     for name, argv, env in stages:
         if name in ("build bundle", "install"):
-            with _acquire_lock(ROOT / ".gradle-build.lock"):
+            with _acquire_lock(REPO_ROOT / ".gradle-build.lock"):
                 rc = _stage(name, argv, env=env)
         else:
             rc = _stage(name, argv, env=env)
@@ -400,7 +425,7 @@ def update_app_fast(apk: Path, app_key: str, *, need_resources: bool = False, sk
         [PY, str(TOOLS_DIR / "dexcheck.py"), "--apk", str(apk), "--app", app_key],
     )
     if rc == 0:
-        ok("all fingerprints resolved against new APK — skipping decompilation")
+        ok("all fingerprints resolved against new APK - skipping decompilation")
         return 0
 
     warn("one or more fingerprints failed to resolve")

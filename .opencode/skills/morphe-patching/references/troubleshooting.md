@@ -1,45 +1,56 @@
-# troubleshooting.md
+# Troubleshooting
 
-## Common build failures and re-anchoring guidance
+## Build fails with `Jack no longer supported`
+- Morphe 2.9.0+ uses Kotlin JVM target 17. Set source/target compatibility to
+  Java 17 and `jvmTarget = '17'` in `build.gradle`.
+- Confirm the JDK used by Gradle is JDK 17-21 (see `node cli.js --doctor` and
+  `python tools/pipeline.py doctor`).
 
-### Build fails with `Jack no longer supported`
-- Morphe 2.9.0+ uses Kotlin JVM target 17. Update `compileOptions { sourceCompatibility JavaVersion.VERSION_17 }` and `kotlinOptions { jvmTarget = '17' }` in `build.gradle`.
-- Ensure `tools.jar` from JDK 21 is on the classpath.
+## `Error: Cannot find method` fingerprint
+- The method signature changed in a new app version. Re-run `apk-analysis` to
+  re-hunt the target and update `Fingerprints.kt`, or add a secondary
+  fingerprint with stable traits only.
 
-### `Error: Cannot find method` fingerprint
-- The method signature changed in a new app version. Re-run `apk-analysis` to re-hunt the target.
-- Update `Fingerprints.kt` with the new descriptor, or add a fallback fingerprint.
+## `Gradle sync failed` after patch
+- Check `minSdk` in `AppTarget` matches recon manifest values.
+- Verify `compatiblePackages` has exact package/version pairs; one bad entry
+  breaks metadata generation.
 
-### `Gradle sync failed` after patch
-- Check that `minSdk` in `AppTarget` matches the recon manifest values.
-- Verify `compatiblePackages` has exact package/version pairs — a single bad entry breaks the build.
+## `test` task fails after patch
+- The smoke test may exercise code paths affected by the patch. Review the
+  `@TempDir` test logic.
+- Ensure the smoke test has no network calls or device interactions; it must
+  be deterministic.
 
-### `test` task fails after patch
-- The smoke test may be exercising code paths affected by your patch. Review `@TempDir` test logic.
-- Ensure no network calls or device interactions in the smoke test — it must be deterministic.
+## `generatePatchesList` fails
+- Validate metadata: `name` unique/non-empty, `description` non-empty ending
+  with a period, `compatiblePackages` non-empty with exact package/version,
+  no duplicate names or malformed versions.
+- Check every `Fingerprints.kt` entry has a corresponding patch file.
 
-### `generatePatchesList` fails
-- Validate metadata: `name` unique/non-empty, `description` non-empty ending with period,
-  `compatiblePackages` non-empty with exact package/version, no duplicate names/malformed versions.
-- Check that all `Fingerprints.kt` entries have corresponding `<Behavior>Patch.kt` files.
+## `X-Android-Cert` mismatch after re-signing
+- Re-signing changes the cert used to compute the header. Find the computation
+  or header-setting site and patch it (`returnEarly` or constant override) only
+  after confirming the check is client-side.
 
-### `X-Android-Cert` mismatch after re-signing
-- The app computes `X-Android-Cert` from its signing certificate. Re-signing changes the cert.
-- Patch the code that computes or sends this header using `returnEarly` or header value override.
+## MicroG + Firebase cert mismatch
+- Keep MicroG cert and Firebase cert options in sync; without it Firebase
+  Installations can return `403`.
+- SHA-1 (header) and SHA-256 (Compatibility `signatures`) are different
+  fields; record both, never mix them.
 
-### MicroG + Firebase cert mismatch
-- Keep MicroG cert and Firebase cert options in sync — without it, Firebase Installations returns `403`.
-- SHA-1 (header) and SHA-256 (Compatibility `signatures`) are different fields; record both, do not mix them.
+## Side-by-side clone not working
+- If native guards bind package/signature, side-by-side cloning is
+  unavailable. Prefer original-package patching or an explicit guard-bypass
+  plan. Record `JNI_OnLoad`, `RegisterNatives`, signature/package/hash strings
+  as evidence.
 
-### Side-by-side clone not working
-- If native guards bind package/signature, side-by-side clone is unavailable. Prefer original-package
-  patching or explicit guard-bypass plan. Record `JNI_OnLoad`, `RegisterNatives`, signature/package/hash
-  strings as evidence.
+## Patches stop working after app update
+- Re-run `apk-analysis` on the new APK and re-anchor using update-surviving
+  anchors (unique strings, stable library calls, field types, interface loads,
+  opcode neighbors).
+- Update `Constants.kt` compatibility version and re-run
+  `./gradlew generatePatchesList`.
 
-### Patches stop working after app update
-- Update fingerprints by re-running `apk-analysis` on the new APK. Re-anchor using update-surviving
-  anchors (unique strings, stable library calls, field types, interface loads, opcode neighbours).
-- Update `Constants.kt` compatibility version and re-run `./gradlew generatePatchesList`.
-
-## Placeholder Policy
+## Placeholder policy
 Use `com.example.app` only. Never hardcode third-party app package names.

@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for improving `Morphe-Patches-SKILL`. This repository holds AI agent
-instructions, steering guides and local helper scripts for Morphe patch
+instructions, skill guides and local helper scripts for Morphe patch
 development.
 
 ## Branch
@@ -16,10 +16,8 @@ git pull --rebase
 
 ## What to contribute
 
-- New or improved skills in `.opencode/skills/`
-- Steering guides in `.ai/steering/`
-- Agent definitions in `.ai/agents/` and their OpenCode adapters in
-  `.opencode/agents/`
+- New or improved skills in `.opencode/skills/` (with `references/`)
+- Agent definitions in `.opencode/agents/`
 - Helper scripts in `tools/`
 - Documentation fixes in `docs/` only when they come from the official
   `MorpheApp/morphe-documentation` source

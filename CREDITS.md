@@ -1,8 +1,8 @@
 # Credits & Attribution
 
 `Morphe-Patches-SKILL` builds on the public work of the Morphe community. This
-file records the projects that shaped its agent instructions, steering guides
-and helper scripts. No upstream project endorses this workspace.
+file records the projects that shaped its agent instructions, skill
+references and helper scripts. No upstream project endorses this workspace.
 
 ## MorpheApp
 
@@ -51,8 +51,8 @@ travel with that code in [`tools/LICENSE`](tools/LICENSE) and
 in the file history.
 
 The vendored `docs/` Markdown comes from `MorpheApp/morphe-documentation`.
-Project-specific notes are kept in `.ai/steering/` instead of editing vendor
-docs.
+Project-specific notes and recipes live in `.opencode/skills/*/references/`
+instead of editing vendor docs.
 
 ## Community ecosystem
 

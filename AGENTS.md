@@ -1,36 +1,37 @@
 # AGENTS.md
 
-## Repository Directory Map
+## Repository Layout
 ```
-.
-├── .opencode/
-│   ├── agents/       # 3-agent orchestration system
-│   └── skills/       # 3 modular skills with references/
-├── docs/             # Morphe Patcher API reference
-├── package.json
-├── cli.js            # Install/update/maintain this workspace
-├── AGENTS.md, CLAUDE.md, GEMINI.md  # per-tool instructions
-└── LICENSE, CREDITS.md
+.opencode/
+  agents/    # MorphePatcher (primary), apk-analyst, patch-coder
+  skills/    # apk-analysis, morphe-patching, patch-maintenance (+ references/)
+docs/        # Morphe Patcher API reference
+tools/       # Stdlib-only Python pipeline helpers
+cli.js       # Install / update / doctor for this workspace
+AGENTS.md, CLAUDE.md, GEMINI.md
 ```
 
 ## Git Workflow Rule
-**Strict `main`-only workflow.** Never create, switch to, merge from, or push a `dev` branch. All work happens on `main`. When deployment/commit/push is requested, run the gates, commit on `main`, and push directly to `origin main`. Never substitute a `dev` branch or PR.
+**Strict `main`-only workflow for target patch repositories.** All work happens on `main`. Never create, switch to, merge from, or push a `dev` branch. When deployment/commit/push is requested, run the gates, commit on `main`, and push directly to `origin main`. Never substitute a `dev` branch or PR.
 
 ## Verify Morphe APIs
 **Always verify Morphe APIs in `docs/` before writing code.** Never invent or rely on memory.
-
-- Check `docs/4_apis.md` for bytecode/resource APIs, `resourceXml`, manifest and ARSCLib edits.
-- Check `docs/5_patcher_changes.md` for version-specific API changes and deprecated APIs.
-- Check `docs/2_2_1_fingerprinting.md` for fingerprint DSL and `compatiblePackages`.
-- Check `docs/3_structure_and_conventions.md` for patch structure, naming and conventions.
+- `docs/4_apis.md` - bytecode/resource APIs, `resourceXml`, manifest and ARSCLib edits.
+- `docs/5_patcher_changes.md` - version-specific API changes and deprecated APIs.
+- `docs/2_2_1_fingerprinting.md` - fingerprint DSL and `compatiblePackages`.
+- `docs/3_structure_and_conventions.md` - patch structure, naming and conventions.
 
 ## Verification Commands
-Run before declaring work done:
-```
+```bash
 ./gradlew test
 ./gradlew buildAndroid
 node cli.js --doctor
 ```
-- `buildAndroid` runs `checkAndroidApi`, which rejects JDK APIs missing on Android API 26.
 - `test` is the mandatory smoke-test gate.
+- `buildAndroid` runs `checkAndroidApi`, which rejects JDK APIs missing on Android API 26.
 - `--doctor` checks Node, Java/JDK, `bin/morphe-cli.jar`, `jadx`, `apktool`, `adb` and `python`.
+
+## Agents
+- `MorphePatcher` (primary): intake, dispatch, verification, commit.
+- `apk-analyst` (subagent): recon, decompilation, target hunting -> `workspace/<app>/targets.md`.
+- `patch-coder` (subagent): reads `targets.md` + `docs/`, writes patches/tests, runs Gradle gates.

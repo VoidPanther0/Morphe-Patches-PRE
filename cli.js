@@ -38,9 +38,10 @@ Examples:
   npx github:VoidPanther0/Morphe-Patches-SKILL --doctor ./my-app
 
 Modes are exclusive. A manifest (${MANIFEST}) tracks managed files so --update
-can add new managed skills and references safely, skip user-owned files, and
-never touch patches/, extensions/ or user workspaces. Skills are mirrored to
-.claude/skills/ and .agents/skills/.`);
+can add new managed skills and references safely, skip user-owned files, prune
+removed managed files, and never touch patches/, extensions/ or user
+workspaces. .opencode/ is the single source; skills mirror to .claude/skills/
+and .agents/skills/, agents mirror to .claude/agents/.`);
 }
 
 function fail(message) {
@@ -327,7 +328,7 @@ function install(target, update) {
   console.log(`  managed: ${state.managed.size} files (+${added} new, ${refreshed} refreshed, ${removed} removed)`);
   for (const rel of kept) console.log(`  kept your version: ${rel}`);
   for (const rel of backedUp) console.log(`  backed up before refresh: ${rel}.bak`);
-  console.log(`  mirrors: .claude/skills, .agents/skills (Claude Code, Codex, Gemini CLI)`);
+  console.log(`  mirrors: .claude/skills, .claude/agents, .agents/skills (Claude Code, Codex, Gemini CLI)`);
   console.log(`  manifest: ${MANIFEST}`);
 }
 
@@ -367,17 +368,22 @@ function doctor(target) {
     {
       name: "morphe-cli",
       ok: fs.existsSync(path.join(target, "bin", "morphe-cli.jar")),
-      detail: path.join(target, "bin", "morphe-cli.jar"),
+      optional: true,
+      detail: fs.existsSync(path.join(target, "bin", "morphe-cli.jar"))
+        ? path.join(target, "bin", "morphe-cli.jar")
+        : "not found (needed to patch APKs; place it in bin/morphe-cli.jar)",
     },
     {
       name: "jadx",
       ok: Boolean(jadx),
-      detail: jadx || "not found",
+      optional: true,
+      detail: jadx || "not found (needed for decompilation)",
     },
     {
       name: "apktool",
       ok: Boolean(apktool),
-      detail: apktool || "not found",
+      optional: true,
+      detail: apktool || "not found (needed for smali/resource decoding)",
     },
     {
       name: "adb",
@@ -403,7 +409,10 @@ function doctor(target) {
     console.log(`\n${failed.length} check(s) failed.`);
     process.exit(1);
   }
-  console.log("\nAll required checks passed.");
+  console.log("\nRequired checks passed.");
+  if (checks.some((check) => !check.ok && check.optional)) {
+    console.log("Some optional tools are missing; the full patching pipeline needs them.");
+  }
 }
 
 try {
