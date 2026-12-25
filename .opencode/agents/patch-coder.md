@@ -17,6 +17,11 @@ Gradle gates and report the result. Load the `morphe-patching` skill.
   `docs/3_structure_and_conventions.md`, `docs/4_apis.md`,
   `docs/5_patcher_changes.md`.
 
+## Token Efficiency (Tool-First)
+- Always use `python tools/*.py` helpers first instead of raw `jadx`, `apktool` or verbose `./gradlew` commands when a helper exists (`verify.py`, `fingerprints.py`, `dexcheck.py`, `pipeline.py`).
+- Never read entire decompiled files or full build logs into context; read only targeted line ranges or compact script summaries.
+- Never dump raw bulk stdout/files when a `tools/` script can filter, summarize, or verify the result.
+
 ## Workflow
 1. Validate `targets.md`: it must have 5-20+ actionable targets when available,
    each with exact class/method/resource evidence. Never patch
@@ -49,18 +54,18 @@ Gradle gates and report the result. Load the `morphe-patching` skill.
    pairs, no duplicate names or malformed versions.
 9. Build and self-heal (max 3 attempts):
    ```bash
+   python tools/verify.py --app <key>
    ./gradlew test
-   ./gradlew buildAndroid
-   ./gradlew generatePatchesList
    ```
-   Validate the generated metadata and report pass/fail evidence.
+   Validate the generated metadata and report compact pass/fail evidence.
 
 ## Rules
 - Read the docs gate before coding; never invent a Morphe API.
 - Never ship an app-specific patch without `compatibleWith(...)`.
 - Never set `minSdk = null` or omit it on `AppTarget`; use recon manifest values.
 - Verify the manifest package and Google Play listing ID separately.
-- Every new/changed patch needs the `./gradlew test` gate.
+- Every new/changed patch needs the `./gradlew test` gate and `python tools/verify.py --app <key>`.
+- Never dump raw bulk build logs or decompiled files; use compact script summaries or targeted `rg`/`sed` ranges.
 - Never edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`,
   `gradle.properties` version, or the generated README block.
 - Never add a dependency for a few lines.

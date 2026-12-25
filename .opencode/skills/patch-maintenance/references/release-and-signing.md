@@ -8,7 +8,7 @@ Release build signing and provenance workflow.
 - [ ] `compatiblePackages` has exact package/version pairs, no duplicates or
       malformed versions.
 - [ ] Smoke tests (`./gradlew test`) pass.
-- [ ] `./gradlew buildAndroid` passes (Android API 26 check included).
+- [ ] `python tools/verify.py --all` passes (clean `buildAndroid` + Android API 26 check included).
 - [ ] No `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md` or
       generated README block staged.
 - [ ] `gradle.properties` version is not edited directly; versioning is driven
@@ -25,16 +25,15 @@ Release build signing and provenance workflow.
 4. For MicroG/GmsCore: keep the cert spoof option in sync with Firebase cert
    handling. Do not enable both Root Mount MicroG and standard re-sign paths
    at once.
-5. Run `./gradlew generatePatchesList` and `./gradlew buildAndroid` as final
-   gates.
+5. Run `python tools/verify.py --all` and `./gradlew test` as final gates.
 6. Commit with semantic format:
    - `feat(<app>): update fingerprints for version X.Y.Z`
    - `fix(<app>): re-anchor broken fingerprint`
    - `chore: release prep`
 
 ## Post-release verification
-- Run `node cli.js --doctor` to confirm required tools are available.
-- Run `./gradlew test` and `./gradlew buildAndroid` as a final gate.
+- Run `node cli.js --doctor` and `python tools/pipeline.py doctor` to confirm required tools are available.
+- Run `python tools/verify.py --all` and `./gradlew test` as a final gate; report compact summaries, never full build logs.
 - Confirm `.claude/skills/` and `.agents/skills/` mirrors are up to date when
   the workspace itself changed.
 - Update `.morphe-skill-manifest.json` only through the CLI; never hand-edit

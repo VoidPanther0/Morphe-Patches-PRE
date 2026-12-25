@@ -12,9 +12,11 @@ description: Write Morphe 2.9.0+ Kotlin fingerprints, patches, extensions and sm
 - Smoke-test failure requires re-anchoring or new patch logic.
 
 ## Workflow
-1. Read `workspace/<app>/targets.md`. Verify the smali descriptor and
-   instruction evidence are present; if missing, request a re-hunt from
-   `apk-analyst`.
+1. **Tool-first:** use `python tools/*.py` helpers before raw `jadx`, `apktool`
+   or verbose `./gradlew` commands when one exists. Read
+   `workspace/<app>/targets.md`; if evidence is missing, run
+   `python tools/pipeline.py auto-extract <apk> --app <app>` or
+   `python tools/dexcheck.py --apk <apk> --app <key>` rather than bulk dumps.
 2. Read the required docs before coding:
    `docs/2_2_1_fingerprinting.md`, `docs/3_structure_and_conventions.md`,
    `docs/4_apis.md`, `docs/5_patcher_changes.md`.
@@ -40,11 +42,10 @@ description: Write Morphe 2.9.0+ Kotlin fingerprints, patches, extensions and sm
    version pairs, no duplicate names or malformed versions.
 10. Build, test and self-heal (max 3 attempts):
     ```bash
+    python tools/verify.py --app <key>
     ./gradlew test
-    ./gradlew buildAndroid
-    ./gradlew generatePatchesList
     ```
-    Validate the generated metadata and report the result.
+    Validate the generated metadata and report compact pass/fail results.
 
 ## Morphe 2.9.0+ API Cheat Sheet
 Verify exact signatures in `docs/` before shipping; this is the short shape.
@@ -116,6 +117,11 @@ object ExampleFingerprint : Fingerprint(
   `docs/4_apis.md` and `docs/5_patcher_changes.md` for details.
 
 ## Hard Anti-Patterns
+- Never dump raw bulk stdout/files (full decompiled trees or build logs) when a
+  `tools/` script can filter, summarize, or verify the result. Use targeted
+  ranges or compact script summaries.
+- Never skip `tools/` helpers in favor of raw `jadx`, `apktool`, or verbose
+  `./gradlew` commands when a helper exists.
 - Never ship an app-specific patch without `compatibleWith(...)`.
 - Never set `minSdk = null` or omit it on an `AppTarget`; take it from recon
   manifest values.

@@ -15,6 +15,11 @@ Produce one compact, evidence-backed `workspace/<app>/targets.md` for
 - APK/APKM/XAPK/APKS path or URL, or `workspace/<app>/recon.json`
   (packageName, versionName, minSdk, targetSdk, Play ID).
 
+## Token Efficiency (Tool-First)
+- `python tools/*.py` helpers are mandatory first: never run raw `jadx`/`apktool` when `pipeline.py decompile`, `auto_extract.py`, or `intake.py` exist.
+- Never read entire decompiled files: read only targeted line ranges (`rg -n`, `sed -n`, Read `offset`/`limit`) or the compact `targets.md` summary.
+- Never dump raw bulk stdout/files to context; summarize or filter with a `tools/` script.
+
 ## Workflow (Single Pass)
 1. **Run the unified extractor first** (unpack + apktool decode + architecture
    detection + 8-category scan + `targets.md` in one process):
@@ -64,6 +69,7 @@ Produce one compact, evidence-backed `workspace/<app>/targets.md` for
 
 ## Rules
 - Never paste the whole smali/jadx tree into context; use short snippets.
+- Never dump raw bulk stdout or full files when `tools/auto_extract.py` or a targeted `rg`/`sed` range can filter the result.
 - Never use obfuscated class/method names as fingerprint traits.
 - Never recommend a server-enforced feature as a patchable unlock; classify the
   mechanism first (client-side vs server verdict).

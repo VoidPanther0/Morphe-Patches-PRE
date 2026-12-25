@@ -26,7 +26,7 @@ git status --short
 |---|---|---|
 | No `workspace/<app>/targets.md` | Recon + hunt | Dispatch `@apk-analyst` |
 | `targets.md` ready with verdict | Patch | Dispatch `@patch-coder` |
-| Patch files and smoke test written | Verify | `./gradlew test` then `./gradlew buildAndroid` |
+| Patch files and smoke test written | Verify | `python tools/verify.py --all` then `./gradlew test` |
 | All gates pass | Commit | Semantic commit on `main`, push `origin main` |
 
 ## Auto-pipeline: `workspace/` flow
@@ -38,7 +38,7 @@ git status --short
    recon metadata (`workspace/<app>/recon.json`).
 3. Dispatch `@patch-coder` with `workspace/<app>/targets.md`; exclude
    `[SERVER-VALIDATED]` targets from client-side patches.
-4. Verify with `./gradlew test` and `./gradlew buildAndroid`
+4. Verify with `python tools/verify.py --all` and `./gradlew test`
    (`generatePatchesList` before release metadata checks).
 5. Clean temp unpack/decode directories (auto_extract does this by default;
    remove any `--keep-temp` leftovers and never commit `workspace/`).
@@ -55,10 +55,16 @@ git status --short
 ## Verification
 Run after patch work and before any commit:
 ```bash
+python tools/pipeline.py doctor
+python tools/verify.py --all
 ./gradlew test
-./gradlew buildAndroid
 node cli.js --doctor
 ```
+
+## Token Efficiency (Tool-First)
+- Always prefer `python tools/*.py` helpers over raw `jadx`, `apktool` or verbose `./gradlew` commands when a helper exists.
+- Never read entire decompiled files or full build logs into context; use targeted line ranges or compact script summaries.
+- Never paste raw bulk stdout/file dumps when a `tools/` script can filter or verify the result.
 
 ## Rules
 - Check state before routing; never guess the current stage.

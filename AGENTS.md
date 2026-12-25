@@ -21,13 +21,22 @@ AGENTS.md, CLAUDE.md, GEMINI.md
 - `docs/2_2_1_fingerprinting.md` - fingerprint DSL and `compatiblePackages`.
 - `docs/3_structure_and_conventions.md` - patch structure, naming and conventions.
 
+## Token Efficiency (Tool-First)
+- Always run `python tools/*.py` helpers instead of raw `jadx`, `apktool`, or verbose `./gradlew` commands when a helper exists.
+  - Start with `python tools/pipeline.py doctor|decompile|dexcheck|update-app|auto-extract|loop ...`.
+  - Use `python tools/auto_extract.py ...`, `python tools/fingerprints.py ...`, and `python tools/verify.py ...` for focused work.
+- Never read entire decompiled files or full build logs into context; read only targeted line ranges (`rg -n`, `sed -n`, Read `offset`/`limit`) or compact script summaries.
+- Never dump raw bulk stdout/files when a `tools/` script can filter, summarize, or verify the result.
+
 ## Verification Commands
 ```bash
+python tools/pipeline.py doctor
+python tools/verify.py --all
 ./gradlew test
-./gradlew buildAndroid
 node cli.js --doctor
 ```
-- `test` is the mandatory smoke-test gate.
+- `verify.py --all` is the preferred compact build/android/bundle/fingerprint gate.
+- `./gradlew test` is the mandatory Kotlin smoke-test gate.
 - `buildAndroid` runs `checkAndroidApi`, which rejects JDK APIs missing on Android API 26.
 - `--doctor` checks Node, Java/JDK, `bin/morphe-cli.jar`, `jadx`, `apktool`, `adb` and `python`.
 

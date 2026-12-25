@@ -105,12 +105,23 @@ app-specific patches ship here.
 ```powershell
 python tools/pipeline.py doctor
 python tools/pipeline.py loop --package com.example.app --install --ab
+python tools/verify.py --all
 ```
 
 `pipeline.py` checks environment readiness and the workspace layout (3 agents,
 3 skills, `docs/`), then runs build -> static gate -> apply -> install -> A/B.
 See `tools/README.md` for intake, Blutter staging, fingerprint checks, split
 patching, device A/B and the pre-commit gate.
+
+## Token Efficiency (Tool-First)
+
+- Always run `python tools/*.py` helpers instead of raw `jadx`, `apktool`, or
+  verbose `./gradlew` commands when a helper exists (`pipeline.py`,
+  `auto_extract.py`, `dexcheck.py`, `fingerprints.py`, `verify.py`).
+- Never read entire decompiled files or full build logs into context; read
+  only targeted line ranges or compact script summaries.
+- Never dump raw bulk stdout/files when a `tools/` script can filter,
+  summarize, or verify the result.
 
 ## Requirements
 

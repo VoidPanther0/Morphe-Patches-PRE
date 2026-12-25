@@ -3,10 +3,13 @@
 Step-by-step re-anchoring of broken fingerprints during `Update-app`.
 
 ## When fingerprints break after an app update
-1. Decompile the new APK into a clean workspace:
-   `jadx --no-debug-info --deobf-min 3 -d workspace/<app>/jadx new.apk`
-   and `apktool d -f new.apk -o workspace/<app>/apktool`.
-2. Compare existing `Fingerprints.kt` entries against the new smali.
+1. Run the helper first: `python tools/pipeline.py update-app --apk new.apk --app <key>`
+   (recon + `dexcheck.py`, decompiling only if fingerprints fail). If manual
+   decompilation is required, use
+   `python tools/pipeline.py decompile --apk new.apk --app <key>` instead of raw
+   `jadx`/`apktool`.
+2. Compare existing `Fingerprints.kt` entries against the new smali; read only
+   targeted line ranges or compact tool output.
 3. For each broken fingerprint, locate the deciding method in the new
    decompilation and check whether its signature changed, its string constant
    was renamed, or its library-call pattern shifted.
@@ -33,8 +36,8 @@ Step-by-step re-anchoring of broken fingerprints during `Update-app`.
    `<Behavior>` name when the purpose is unchanged.
 5. Update `minSdk` in `shared/Constants.kt` if the new target needs a higher
    value.
-6. Run `./gradlew generatePatchesList` and validate metadata.
-7. Run `./gradlew test` and `./gradlew buildAndroid` to confirm the patch works.
+6. Run `python tools/verify.py --app <key>` (includes metadata/bundle checks).
+7. Run `./gradlew test` to confirm the Kotlin smoke tests pass.
 
 ## If no update-surviving anchor exists
 - The feature was likely restructured. Mark the target `INCONCLUSIVE` in

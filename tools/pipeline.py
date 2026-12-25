@@ -6,8 +6,8 @@
     # build -> static gate -> apply -> install -> A/B, in that order
     python tools/pipeline.py loop --package com.example.app --install --ab
 
-    # start from an APK you already pulled, skipping the device stages
-    python tools/pipeline.py loop --package com.example.app --skip-build --skip-ab
+    # start from an APK you already pulled, skipping the build stage
+    python tools/pipeline.py loop --package com.example.app --skip-build
 
 Each stage is a **separate process** running the sibling tool with its own CLI, not an
 in-library call. Two reasons: every tool stays runnable on its own (so a failure is

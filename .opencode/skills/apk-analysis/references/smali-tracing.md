@@ -45,6 +45,8 @@ rg -n 'bar\(' workspace/<app>/method-index.txt
 5. Stop once the deciding method (boolean/config/gate) is reached.
 
 ## Context budget
+- Run `python tools/auto_extract.py` or `python tools/pipeline.py decompile` first; use tracing only to confirm surfaced targets.
+- Never dump raw bulk stdout/full files when a tool or targeted range can filter.
 - Prefer `rg -l` and `--max-count` over full output.
 - Use `-C 2` or `-C 3`, never large context windows.
 - Search all `smali_classes*` directories for split APKs.

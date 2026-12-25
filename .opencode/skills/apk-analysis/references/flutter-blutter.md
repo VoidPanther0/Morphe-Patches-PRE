@@ -43,6 +43,7 @@ Staging, Dart snapshot analysis and ARM64 byte evidence for Flutter targets.
   boundaries, not obfuscated bundle internals.
 
 ## Anti-patterns
+- Do not use raw `jadx`/`apktool` when `tools/auto_extract.py` or `tools/pipeline.py` can do the job.
 - Do not dump the whole Dart snapshot or disassembly into context.
 - Do not grep through obfuscated JS bundle internals.
 - Do not guess snapshot offsets; verify bytes before and after patching.

@@ -40,6 +40,7 @@ Use only when a build-time patch is impractical:
   `INCONCLUSIVE`.
 
 ## Anti-patterns
+- Do not run raw `jadx`/`apktool` when `tools/auto_extract.py` or `tools/pipeline.py` exists; use helpers first.
 - Do not recommend a side-by-side clone when native guards bind package
   signature or installer.
 - Do not dump entire `.so` disassembly into context; focus on the target

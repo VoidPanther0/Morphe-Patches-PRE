@@ -14,11 +14,12 @@ description: Decompile Java/Kotlin/Flutter/native APKs, trace obfuscated methods
   `index.android.bundle`, Unity `libil2cpp.so` / `global-metadata.dat`, or plain
   native `.so` targets.
 
-## Primary Workflow: `tools/auto_extract.py`
-Use the shipped extractor first. It is stdlib-only and handles `.apk`, `.apkm`,
+## Primary Workflow: `tools/auto_extract.py` (Mandatory First Step)
+Use the shipped extractor first. `tools/` helpers are mandatory before raw
+`jadx`/`apktool`; they are stdlib-only and handle `.apk`, `.apkm`,
 `.xapk`, `.apks`, apktool decode, architecture detection and the 8-category
-scan in one process. **When `tools/auto_extract.py` is available, do not run
-manual `grep`/`find`/`rg`/`apktool` loops to hunt targets.**
+scan in one process. **Do not run manual `grep`/`find`/`rg`/`apktool` loops to
+hunt targets while `tools/auto_extract.py` or `tools/pipeline.py` exists.**
 ```bash
 python tools/auto_extract.py app.apk --out workspace/<app>/targets.md
 python tools/auto_extract.py app.apkm --app <app> --out workspace/<app>/targets.md
@@ -43,9 +44,10 @@ automatically.
 ## Follow-up Work (only when auto_extract output is thin)
 1. Record recon facts in `workspace/<app>/recon.json`: package name, version,
    `minSdk`, `targetSdk`, splits and native libraries. Treat manifest package
-   and Play listing ID as separate values.
-2. Read the relevant lines around a target in `workspace/<app>/smali*` to confirm
-   the deciding method, register usage and exact instructions.
+   and Play listing ID as separate values. Use `python tools/intake.py --package <pkg> --recon <apk>` or `python tools/pipeline.py auto-extract ...` when needed.
+2. Read only the relevant line ranges around a target in `workspace/<app>/smali*`
+   (`rg -n`, `sed -n`, Read `offset`/`limit`) to confirm the deciding method,
+   register usage and exact instructions.
 3. Map any extra Java descriptor to smali:
    `com.example.app.ads.AdGate -> smali/com/example/app/ads/AdGate.smali`.
 4. Choose update-surviving anchors: unique string constants, stable library
@@ -53,6 +55,8 @@ automatically.
    register numbers or obfuscated names).
 
 ## Verification Rules
+- Never dump raw bulk stdout or whole decompiled files into context when a
+  `tools/` script or targeted `rg`/`sed` range can filter or verify the result.
 - Never recommend a `[SERVER-VALIDATED]` target as patchable client-side;
   classify the mechanism first (local check vs server verdict).
 - Never copy real third-party app package names; use `com.example.app` only.
