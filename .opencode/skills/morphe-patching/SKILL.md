@@ -12,11 +12,7 @@ description: Write Morphe 2.9.0+ Kotlin fingerprints, patches, extensions and sm
 - Smoke-test failure requires re-anchoring or new patch logic.
 
 ## Workflow
-1. **Tool-first:** use `python tools/*.py` helpers before raw `jadx`, `apktool`
-   or verbose `./gradlew` commands when one exists. Read
-   `workspace/<app>/targets.md`; if evidence is missing, run
-   `python tools/pipeline.py auto-extract <apk> --app <app>` or
-   `python tools/dexcheck.py --apk <apk> --app <key>` rather than bulk dumps.
+1. **Tool-first:** use `python tools/*.py` helpers before raw `jadx`, `apktool` or verbose `./gradlew` commands when one exists. Read `workspace/<app>/targets.md`; confirm tier/quota and feasibility tags are present. If evidence is missing, run `python tools/pipeline.py auto-extract <apk> --app <app>` or `python tools/dexcheck.py --apk <apk> --app <key>` rather than bulk dumps. Never implement `[SERVER-SIDE ONLY]` targets as client patches.
 2. Read the required docs before coding:
    `docs/2_2_1_fingerprinting.md`, `docs/3_structure_and_conventions.md`,
    `docs/4_apis.md`, `docs/5_patcher_changes.md`.
@@ -123,6 +119,7 @@ object ExampleFingerprint : Fingerprint(
 - Never skip `tools/` helpers in favor of raw `jadx`, `apktool`, or verbose
   `./gradlew` commands when a helper exists.
 - Never ship an app-specific patch without `compatibleWith(...)`.
+- Never patch `[SERVER-SIDE ONLY]` targets; only `[CLIENT-SIDE]` and evidenced `[FAKE-REQUEST / MOCK-RESPONSE]` hooks are patchable.
 - Never set `minSdk = null` or omit it on an `AppTarget`; take it from recon
   manifest values.
 - Never edit `patches-list.json`, `patches-bundle.json`, `CHANGELOG.md`,

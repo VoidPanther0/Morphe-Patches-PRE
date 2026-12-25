@@ -292,15 +292,18 @@ class AutoExtractTest(unittest.TestCase):
         proc = self._run()
         self.assertEqual(proc.returncode, 0, proc.stderr)
         text = self.out.read_text(encoding="utf-8")
-        self.assertIn("[SERVER-VALIDATED]", text)
-        self.assertIn("## Server-validated / not client-patchable", text)
-        section = text.split("## Server-validated / not client-patchable", 1)[1]
+        self.assertIn("[SERVER-SIDE ONLY]", text)
+        self.assertIn("## Server-side only / not client-patchable", text)
+        section = text.split("## Server-side only / not client-patchable", 1)[1]
         self.assertIn("com/pairip", section)
         self.assertIn("IntegrityManager", section)
         self.assertIn("verifyReceipt", section)
-        # Nothing before the server section may be labelled server-validated.
-        before = text.split("## Server-validated / not client-patchable", 1)[0]
-        self.assertNotIn("[SERVER-VALIDATED]", before)
+        # No server-side-only candidate appears before the server-only section.
+        before = text.split("## Server-side only / not client-patchable", 1)[0]
+        self.assertNotIn("**[HIGH] [SERVER-SIDE ONLY]", before)
+        self.assertNotIn("**[MEDIUM] [SERVER-SIDE ONLY]", before)
+        # Every emitted target carries a feasibility tag.
+        self.assertIn("feasibility: [CLIENT-SIDE]", before)
 
     def test_caps_and_compact_output(self):
         proc = self._run("--max-targets", "12", "--per-category", "2")

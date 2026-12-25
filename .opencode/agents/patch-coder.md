@@ -23,10 +23,7 @@ Gradle gates and report the result. Load the `morphe-patching` skill.
 - Never dump raw bulk stdout/files when a `tools/` script can filter, summarize, or verify the result.
 
 ## Workflow
-1. Validate `targets.md`: it must have 5-20+ actionable targets when available,
-   each with exact class/method/resource evidence. Never patch
-   `[SERVER-VALIDATED]` targets client-side; reject them and ask `@apk-analyst`
-   for a local-only mechanism or document the server/root-mount requirement.
+1. Validate `targets.md`: it must state the selected tier and quota result. For Small/Medium/High require the minimum count (5+/8-10+/15+) unless the analyst explicitly documented why the APK has fewer candidates. For Full, expect grouped categories and full viable list. Each candidate must have exact class/method/resource evidence and a feasibility tag (`[CLIENT-SIDE]`, `[FAKE-REQUEST / MOCK-RESPONSE]`, `[SERVER-SIDE ONLY]`). Never patch `[SERVER-SIDE ONLY]` targets; keep them out of code and report the non-client strategy. `[FAKE-REQUEST / MOCK-RESPONSE]` is patchable only when evidence shows a local HTTP/JSON/model/interceptor hook point.
 2. Read the required `docs/` pages before coding. Never rely on memory for a
    Morphe API or use deprecated ReVanced/old Morphe APIs. The embedded API cheat
    sheet in `.opencode/skills/morphe-patching/SKILL.md` is a quick reference;
